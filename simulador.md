@@ -68,7 +68,7 @@ TCOCalculator.calcularTCO(params)
 | `valor_rollo`, `ancho_papel`, `longitud_papel` | Papel seleccionado | — | Sustrato |
 | `costo_kwh` | Global | `0,23` | Energía |
 | `power_print`, `power_stby` | Perfil del equipo | — | Energía |
-| `consumibles[]` | Perfil del equipo | `[]` | Consumibles |
+| `consumibles[]` | Perfil del equipo (`price_usd`, `vida_util`) | `[]` | Consumibles |
 | `valor_cabezal`, `num_cabezales` | Perfil del equipo | — | Uso de cabezal |
 | `tiempo_cambio_meses` | Global (o `vida_util_meses`) | `36` | Uso de cabezal |
 | `valor_equipo` | Variante seleccionada (`pvp_equipo`) | — | Depreciación |
@@ -212,15 +212,19 @@ Si `tiempoCambioMeses = 0`, el costo es `0`.
 
 ### 4.7 Consumibles
 
-Cada consumible se prorratea según su vida útil en días:
+Cada consumible se prorratea según su vida útil en días y se reparte entre los m² producidos en la jornada:
 
 $$
-\text{costoConsumiblesMensual} = \sum_i \frac{\text{pvp}_i \times \text{cantidad}_i \times 30}{\text{vidaUtilDias}_i}
+\text{consumibleDia} = \sum_i \frac{\text{price\_usd}_i \times \text{cantidad}_i}{\text{vida\_util}_i}
+$$
+
+$$
+\text{metrosDia} = \text{horasDia} \times \text{velocidadM2h}
 \qquad
-\text{costoConsumiblesM2} = \frac{\text{costoConsumiblesMensual}}{\text{metrosMes}}
+\text{costoConsumiblesM2} = \frac{\text{consumibleDia}}{\text{metrosDia}}
 $$
 
-Los consumibles con `vidaUtilDias <= 0` se omiten. Si no hay consumibles, el costo es `0`.
+`price_usd` y `vida_util` se toman de `consumibles[]` del perfil del equipo (`catalogo-pricelist.js`). Se aceptan también `pvp`/`price` y `vida_util_dias` como alias. `cantidad` es opcional (por defecto `1`). Los consumibles con `vida_util <= 0` se omiten; si `metrosDia = 0` o no hay consumibles, el costo es `0`.
 
 ---
 
@@ -232,7 +236,8 @@ $$
 \text{costoEnergiaM2} +
 \text{costoSustratoM2} +
 \text{costoSustratoDespM2} +
-\frac{\text{consumiblesMensual} + \text{cabezalMensual} + \text{desperdicioTintaMensual}}{\text{metrosMes}} +
+\text{costoConsumiblesM2} +
+\frac{\text{cabezalMensual} + \text{desperdicioTintaMensual}}{\text{metrosMes}} +
 \text{otroFactor}
 $$
 
@@ -358,6 +363,7 @@ $$
 6. **`horas_dia`:** define las horas de impresión y de reposo del cálculo de energía; si es `0` o la velocidad es `0`, la energía por m² es `0`.
 7. **Moneda:** el cálculo es en USD. El toggle USD/COP aplica la TRM únicamente al mostrar los valores; no recalcula costos.
 8. **`otro_factor`:** fijo en `0`; existe en la fórmula por compatibilidad, pero no tiene fila en la tabla.
+9. **Consumibles:** el costo por m² usa los m²/día (`horas_dia × velocidad`); si no hay consumibles o la jornada/velocidad es `0`, la fila queda en `0`.
 
 ---
 

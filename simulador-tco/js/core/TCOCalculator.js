@@ -67,12 +67,16 @@
     const costoPapelM2 = areaRollo > 0 ? (valorRollo / areaRollo) : 0;
     const costoSustratoDespM2 = (despSust / 100) * costoPapelM2;
 
-    // Consumibles mensual
-    const costoConsumiblesMensual = consumibles.reduce((acc, c) => {
-      const vida = num(c && c.vida_util_dias);
+    // Consumibles (costo diario prorrateado por vida útil, repartido entre los m²/día)
+    const costoConsumiblesDia = consumibles.reduce((acc, c) => {
+      const vida = num(c && (c.vida_util != null ? c.vida_util : c.vida_util_dias));
       if (vida <= 0) return acc;
-      return acc + (((num(c.pvp) * num(c.cantidad, 1)) * 30) / vida);
+      const precio = num(c && (c.price_usd != null ? c.price_usd : (c.price != null ? c.price : c.pvp)));
+      const cantidad = (c && c.cantidad != null) ? num(c.cantidad) : 1;
+      return acc + ((precio * cantidad) / vida);
     }, 0);
+    const costoConsumiblesM2 = metrosDia > 0 ? (costoConsumiblesDia / metrosDia) : 0;
+    const costoConsumiblesMensual = costoConsumiblesDia * 30;
 
     // Cabezal mensual
     const costoCabezalMensual = tiempoCambioMeses > 0 ? ((valorCabezal * numCabezales) / tiempoCambioMeses) : 0;
@@ -94,7 +98,8 @@
     };
 
     const cvu_m2 = costoTintaM2 + costoEnergiaM2 + costoPapelM2 + costoSustratoDespM2
-      + ((costoConsumiblesMensual + costoCabezalMensual + costoDesperdicioTintaMensual) / metrosMes)
+      + costoConsumiblesM2
+      + ((costoCabezalMensual + costoDesperdicioTintaMensual) / metrosMes)
       + otroFactor;
 
     // 3. Costos Fijos y TCO
@@ -124,7 +129,7 @@
         energia_m2: costoEnergiaM2,
         sustrato_m2: costoPapelM2,
         sustrato_desperdicio_m2: costoSustratoDespM2,
-        consumibles_m2: costoConsumiblesMensual / metrosMes,
+        consumibles_m2: costoConsumiblesM2,
         cabezal_m2: costoCabezalMensual / metrosMes,
         desperdicio_tinta_m2: costoDesperdicioTintaMensual / metrosMes,
         otro_factor_m2: otroFactor

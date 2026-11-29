@@ -84,7 +84,8 @@ La app normaliza datos legacy (`printer_price`, `plans`, `ink_discount`, `price`
 - **Color**: el campo `color` de cada SKU es una clave de `colors.js` (`C`, `M`, `Y`, `K`, `HDK`, `Mk`, `Pk`, `R`…). La app toma `name` y `hex` de ese catálogo para pintar el círculo y mostrar el nombre.
 - **Normalización**: `model.js` expone `ink_skus` con `{ id, tag, inks: [{ sku, color }] }`, aplica `trim()` a los SKU y acepta `SKU`/`sku`.
 - **Simulador TCO**: `buildTcoCatalog` copia `ink_skus` al equipo (`equipo.ink_skus`). El modal **Uso de tinta por color** crea un campo por cada color distinto (en orden de aparición) y usa el `color` para resolver el HEX de `colors.js`.
-- **Costo de tinta**: el motor usa el mayor costo por ml entre las tintas del equipo (con el descuento de la variante aplicado). Si no hay tintas válidas, usa el precio/ml de la variante.
+- **Costo de tinta**: el motor usa el promedio ponderado por volumen del costo por ml entre las tintas del equipo (con el descuento de la variante aplicado).
+- **Costo de consumibles**: cada entrada de `consumibles` del perfil aporta `price_usd / vida_util` (costo por día, con `vida_util` en días); la suma se divide entre `horas_dia × velocidad_m2h` para obtener el costo por m².
 - Si un color no existe en `colors.js`, se muestra el código como nombre y un círculo gris (`#cccccc`).
 
 ## Módulo Sustratos (catálogo global para TCO)
