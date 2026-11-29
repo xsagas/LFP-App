@@ -50,16 +50,17 @@
 
     // 2. Costos Variables Unitarios (cvu_m2)
     // Tinta
-    // Prioriza el costo/ml máximo efectivo calculado por la UI (incluye descuento de tinta).
+    // Prioriza el costo/ml ponderado efectivo calculado por la UI (incluye descuento de tinta).
     const costoTintaMl = hasPrecioTintaMl
       ? precioTintaMl
       : (volumenTinta > 0 ? (precioTinta / volumenTinta) : 0);
     const costoTintaM2 = consumoMlM2 * costoTintaMl;
 
-    // Energía (base fija 720 h/mes; horas_dia no interviene en TCO)
-    const horasImpresionMes = metrosHora > 0 ? (metrosMes / metrosHora) : 0;
-    const horasStandbyMes = Math.max(720 - horasImpresionMes, 0);
-    const costoEnergiaM2 = (((horasImpresionMes * powerPrint) + (horasStandbyMes * powerStby)) * costoKwh) / metrosMes;
+    // Energía (jornada diaria: horas de impresión + horas en reposo)
+    const horasSleep = Math.max(24 - horasDia, 0);
+    const energiaDia = (costoKwh * horasSleep * powerStby) + (costoKwh * horasDia * powerPrint);
+    const metrosDia = horasDia * metrosHora;
+    const costoEnergiaM2 = metrosDia > 0 ? (energiaDia / metrosDia) : 0;
 
     // Sustrato
     const areaRollo = anchoPapel * longitudPapel;
@@ -104,10 +105,12 @@
     const costo_fijo_unitario = costosFijosMensual / metrosMes;
     const tco_total_m2 = cvu_m2 + costo_fijo_unitario;
 
-    // contexto: costo diario usa horas_dia (no altera TCO)
+    // contexto: estimación diaria/mensual según la jornada configurada
     const diasMes = 30;
-    const costoEnergiaMensual = (((horasImpresionMes * powerPrint) + (horasStandbyMes * powerStby)) * costoKwh);
-    const costoEnergiaDiaAprox = costoEnergiaMensual / diasMes;
+    const horasImpresionMes = horasDia * diasMes;
+    const horasStandbyMes = horasSleep * diasMes;
+    const costoEnergiaMensual = energiaDia * diasMes;
+    const costoEnergiaDiaAprox = energiaDia;
     const costoFijoDiaAprox = costosFijosMensual / diasMes;
     const costoVariableDiaAprox = cvu_m2 * (metrosHora * horasDia);
     const costo_diario_usd = costoFijoDiaAprox + costoEnergiaDiaAprox + costoVariableDiaAprox;

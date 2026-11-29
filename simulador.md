@@ -61,6 +61,7 @@ TCOCalculator.calcularTCO(params)
 | `metros_mes` | Input “Metros/mes” | `globales.metros_mes_default` = 1200 | Todos los unitarios |
 | `consumo_ml_m2` | Modal de tinta por color o modo seleccionado | `modo.consumo_ml_m2` | Tinta |
 | `velocidad_m2h` | Modo seleccionado | — | Energía |
+| `horas_dia` | Input “Horas por día” | `globales.horas_dia_default` = 4 | Energía |
 | `precio_tinta_ml` | `costoMlPonderado(tintas, dto)` | — | Tinta |
 | `pct_desperdicio` | Perfil del equipo o global | `1,0 %` | Desperdicio de tinta |
 | `desperdicio_sustrato_pct` | Papel/sustrato seleccionado | `0` | Desperdicio de sustrato |
@@ -76,7 +77,7 @@ TCOCalculator.calcularTCO(params)
 | `arrendamiento_mensual` | Global | `0` | Arrendamiento |
 | `pvp_coverplus` | Perfil del equipo | `0` | Servicio técnico |
 
-> `horas_dia` **no interviene** en el TCO: solo alimenta el indicador contextual `costo_diario_usd`.
+> `horas_dia` define la jornada diaria y **sí interviene** en el costo de energía por m².
 
 ---
 
@@ -150,20 +151,23 @@ Si el área es `0`, el costo es `0`.
 
 ### 4.3 Energía
 
-La energía se calcula sobre una base fija de **720 horas/mes** (30 días × 24 h), independientemente de `horas_dia`:
+La energía se calcula por **jornada diaria**: las horas de impresión consumen `powerPrint` y las horas restantes del día consumen `powerStby`.
 
 $$
-\text{horasImpresionMes} = \frac{\text{metrosMes}}{\text{velocidadM2h}}
-$$
-
-$$
-\text{horasStandbyMes} = \max(720 - \text{horasImpresionMes},\ 0)
+\text{horasSleep} = \max(24 - \text{horasDia},\ 0)
 $$
 
 $$
-\text{costoEnergiaM2} =
-\frac{\left(\text{horasImpresionMes} \times \text{powerPrint} + \text{horasStandbyMes} \times \text{powerStby}\right) \times \text{costoKwh}}{\text{metrosMes}}
+\text{energiaDia} = \text{costoKwh} \times \text{horasSleep} \times \text{powerStby} + \text{costoKwh} \times \text{horasDia} \times \text{powerPrint}
 $$
+
+$$
+\text{metrosDia} = \text{horasDia} \times \text{velocidadM2h}
+\qquad
+\text{costoEnergiaM2} = \frac{\text{energiaDia}}{\text{metrosDia}}
+$$
+
+Si `metrosDia = 0` (horas/día o velocidad iguales a `0`), el costo de energía es `0`.
 
 ---
 
@@ -296,7 +300,7 @@ $$
 
 ## 7. Ejemplo numérico completo
 
-**SureColor F570**, variante base, modo *7 Pasadas*, papel *DS Transfer 90gr*, `1.200 m²/mes`.
+**SureColor F570**, variante base, modo *7 Pasadas*, papel *DS Transfer 90gr*, `1.200 m²/mes`, jornada de `4 h/día`.
 
 Datos:
 
@@ -316,8 +320,8 @@ Resultados:
 | Concepto | USD/m² | % |
 | :--- | ---: | ---: |
 | Tinta | 0,63 | 21,6 % |
-| Sustrato | 1,39 | 47,5 % |
-| Energía | 0,01 | 0,3 % |
+| Sustrato | 1,39 | 47,6 % |
+| Energía | 0,01 | 0,2 % |
 | Desperdicio Sustrato | 0,04 | 1,4 % |
 | Desperdicio Tinta | 0,00 | 0,0 % |
 | Uso de Cabezal | 0,02 | 0,6 % |
@@ -351,7 +355,7 @@ $$
 3. **Equipos DTG:** se reutilizan las mismas fórmulas y claves `*_m2`; solo cambian las etiquetas a `Und`, `Und/h` y `ml/Und`.
 4. **Sin tintas configuradas:** `costoMlPonderado` devuelve `0`; la fila Tinta queda en `0` (no cae al fallback legacy porque la UI envía `precio_tinta_ml = 0`).
 5. **Desperdicio de tinta:** usa la suma de capacidades de los envases, no el consumo real; es una regla heredada y deliberada.
-6. **`horas_dia`:** solo afecta `contexto.costo_diario_usd`; no altera el TCO.
+6. **`horas_dia`:** define las horas de impresión y de reposo del cálculo de energía; si es `0` o la velocidad es `0`, la energía por m² es `0`.
 7. **Moneda:** el cálculo es en USD. El toggle USD/COP aplica la TRM únicamente al mostrar los valores; no recalcula costos.
 8. **`otro_factor`:** fijo en `0`; existe en la fórmula por compatibilidad, pero no tiene fila en la tabla.
 
