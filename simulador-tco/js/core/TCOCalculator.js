@@ -36,7 +36,6 @@
     const tiempoCambioMeses = num(p.tiempo_cambio_meses);
     const tintas = Array.isArray(p.tintas) ? p.tintas : [];
     const dtoPct = num(p.dto_tinta_pct);
-    const factorDto = 1 - (dtoPct / 100);
     const otroFactor = num(p.otro_factor);
     const valorEquipo = num(p.valor_equipo);
     const mesesDepreciacion = num(p.meses_depreciacion);
@@ -79,18 +78,11 @@
 
     // Desperdicio de tinta mensual (literal)
     const sumaVolumenTintas = tintas.reduce((acc, t) => acc + num(t && t.volumen_ml), 0);
-    let maxPrecioMlDto = 0;
-    if (tintas.length > 0) {
-      maxPrecioMlDto = tintas.reduce((mx, t) => {
-        const vol = num(t && t.volumen_ml);
-        if (vol <= 0) return mx;
-        const pml = (num(t.pvp) * factorDto) / vol;
-        return pml > mx ? pml : mx;
-      }, 0);
-    } else if (volumenTinta > 0) {
-      maxPrecioMlDto = (precioTinta * factorDto) / volumenTinta;
-    }
-    const costoDesperdicioTintaMensual = sumaVolumenTintas * (pctDesperdicio / 100) * maxPrecioMlDto;
+    // Costo por ml con descuento: promedio ponderado por volumen (equivale a Σ(pvp×factor)/Σ(ml)).
+    const costoTintaMlDto = global.CTTCO && global.CTTCO.TintaService
+      ? global.CTTCO.TintaService.costoMlPonderado(tintas, precioTinta, volumenTinta, dtoPct)
+      : 0;
+    const costoDesperdicioTintaMensual = sumaVolumenTintas * (pctDesperdicio / 100) * costoTintaMlDto;
 
     // Nota literal: costos_variables_mensual.total suma únicamente consumibles + cabezal
     const costosVariablesMensual = {

@@ -99,6 +99,14 @@
       pvp: Number(ink.price_usd != null ? ink.price_usd : ink.price) || 0
     })).filter((t) => t.volumen_ml > 0);
 
+    // Costo por ml ponderado por volumen (Σ precio / Σ ml), usado como valor de
+    // referencia en las variantes. La UI lo recalcula aplicando el descuento de tinta.
+    const precioTintaMlBase = (() => {
+      let costo = 0, vol = 0;
+      tintas.forEach((t) => { costo += t.pvp; vol += t.volumen_ml; });
+      return vol > 0 ? costo / vol : 0;
+    })();
+
     // variantes desde modelo canónico (variants) o legacy (plans) o base
     const rawVariants = Array.isArray(model.variants) && model.variants.length
       ? model.variants
@@ -118,7 +126,7 @@
           pvp_equipo: Number.isFinite(price) && price > 0 ? price : basePrice,
           dto_tinta_pct: dto,
           precio_tinta: tintas[0] ? tintas[0].pvp : 0,
-          precio_tinta_ml: (tintas[0] && tintas[0].volumen_ml) ? (tintas[0].pvp / tintas[0].volumen_ml) : 0
+          precio_tinta_ml: precioTintaMlBase
         };
       });
     } else {
@@ -130,7 +138,7 @@
         pvp_equipo: basePrice,
         dto_tinta_pct: 0,
         precio_tinta: tintas[0] ? tintas[0].pvp : 0,
-        precio_tinta_ml: (tintas[0] && tintas[0].volumen_ml) ? (tintas[0].pvp / tintas[0].volumen_ml) : 0
+        precio_tinta_ml: precioTintaMlBase
       }];
     }
 

@@ -197,16 +197,22 @@ Todos los cálculos deben implementarse en aritmética de punto flotante estánd
 
 ### 5.2 `TintaService.js`
 
-* `costoMlPromedio(tintas, legadoPvp, legadoVolumen, dtoPct = 0)`:
+* `costoMlPromedio(tintas, legadoPvp, legadoVolumen, dtoPct = 0)` *(obsoleto, sin uso en la app)*:
   1. Calcula `factor = 1 - (dtoPct / 100)`.
   2. Filtra `tintas` donde `volumen_ml > 0`.
   3. Si existen tintas válidas, calcula para cada una `(pvp * factor) / volumen_ml` y retorna el **promedio aritmético simple**.
   4. Si no existen, retorna `(legadoPvp * factor) / legadoVolumen` (si `legadoVolumen > 0`), o `0.0`.
 
-* `costoMlMaximo(tintas, legadoPvp, legadoVolumen, dtoPct = 0)`:
+* `costoMlMaximo(tintas, legadoPvp, legadoVolumen, dtoPct = 0)` *(obsoleto, se mantiene por compatibilidad)*:
   1. Aplica el mismo `factor` de descuento.
   2. Retorna el **mayor** `(pvp * factor) / volumen_ml` entre las tintas válidas.
-  3. Si no hay tintas válidas, usa el fallback legacy. La UI usa este valor para el costo de tinta del TCO.
+  3. Si no hay tintas válidas, usa el fallback legacy.
+
+* `costoMlPonderado(tintas, legadoPvp, legadoVolumen, dtoPct = 0)`:
+  1. Calcula `factor = 1 - (dtoPct / 100)`.
+  2. Filtra `tintas` donde `volumen_ml > 0`.
+  3. Retorna el **promedio ponderado por volumen**: `Σ(pvp_i × factor) / Σ(volumen_ml_i)`, equivalente al costo total / ml total del set.
+  4. Si no hay tintas válidas, usa el fallback legacy. **La UI usa este valor** para el costo de tinta del TCO (fila "Tinta" y "Desperdicio Tinta").
 
 ### 5.3 `TCOCalculator.js` (Fórmulas Exactas)
 
@@ -221,7 +227,7 @@ El método `calcularTCO(params)` ejecuta exactamente las siguientes ecuaciones:
 2. **Costos Variables Unitarios (`cvu_m2`)**:
    * **Tinta**:
      $$\text{costoTintaMl} = \text{precio\_tinta\_ml definido} \;?\; \text{precio\_tinta\_ml} : \frac{\text{precioTinta}}{\text{volumenTinta}}, \quad \text{costoTintaM2} = \text{consumoMlM2} \times \text{costoTintaMl}$$
-     * `precio_tinta_ml` es el mayor costo por ml entre las tintas del equipo, con el descuento de la variante aplicado. Si la UI lo envía (incluso `0` por descuento del 100%), tiene prioridad sobre el cálculo legacy.
+     * `precio_tinta_ml` es el **promedio ponderado por volumen** del costo por ml entre las tintas del equipo (`Σ(pvp × factor) / Σ(ml)`), con el descuento de la variante aplicado. Si la UI lo envía (incluso `0` por descuento del 100%), tiene prioridad sobre el cálculo legacy.
    * **Energía** *(Comportamiento literal: base fija de 720 horas/mes; `horas_dia` no interviene en el TCO, solo en `contexto.costo_diario_usd`)*:
      $$\text{horasImpresionMes} = \frac{\text{metrosMes}}{\text{metrosHora}}, \quad \text{horasStandbyMes} = \max(720 - \text{horasImpresionMes}, 0)$$
      $$\text{costoEnergiaM2} = \frac{((\text{horasImpresionMes} \times \text{powerPrint}) + (\text{horasStandbyMes} \times \text{powerStby})) \times \text{costoKwh}}{\text{metrosMes}}$$
@@ -230,7 +236,7 @@ El método `calcularTCO(params)` ejecuta exactamente las siguientes ecuaciones:
    * **Consumibles, Cabezal y Desperdicio de Tinta**:
      $$\text{costoConsumiblesMensual} = \sum \frac{(\text{pvp}_i \times \text{cantidad}_i) \times 30}{\text{vidaUtilDias}_i}$$
      $$\text{costoCabezalMensual} = \frac{\text{valorCabezal} \times \text{numCabezales}}{\text{tiempoCambioMeses}}$$
-     $$\text{costoDesperdicioTintaMensual} = \left(\sum \text{volumenMl}_i\right) \times \left(\frac{\text{pctDesperdicio}}{100}\right) \times \max_i\left(\frac{\text{pvp}_i \times \text{factorDto}}{\text{volumenMl}_i}\right)$$
+     $$\text{costoDesperdicioTintaMensual} = \left(\sum \text{volumenMl}_i\right) \times \left(\frac{\text{pctDesperdicio}}{100}\right) \times \frac{\sum_i (\text{pvp}_i \times \text{factorDto})}{\sum_i \text{volumenMl}_i}$$
      *(Nota literal: `costos_variables_mensual.total` suma únicamente `consumibles + cabezal`, manteniendo `desperdicio_tinta` como clave separada pero sumándolo al `cvu_m2` unitario).*
    * **Total CVU**:
      $$\text{cvu\_m2} = \text{costoTintaM2} + \text{costoEnergiaM2} + \text{costoPapelM2} + \text{costoSustratoDespM2} + \frac{\text{costoConsumiblesMensual} + \text{costoCabezalMensual} + \text{costoDesperdicioTintaMensual}}{\text{metrosMes}} + \text{otroFactor}$$

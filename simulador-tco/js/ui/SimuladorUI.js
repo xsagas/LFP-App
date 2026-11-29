@@ -585,8 +585,8 @@
 
       const dto = num(variante.dto_tinta_pct);
       const tintas = (eq.tintas || []).map((t) => ({ color_code: t.color_code, volumen_ml: num(t.volumen_ml), pvp: num(t.pvp) }));
-      // El costo de tinta se calcula con el valor por ml más alto del equipo.
-      const precioTintaMl = TintaService.costoMlMaximo(tintas, num(variante.precio_tinta), 0, dto);
+      // El costo de tinta se calcula con el promedio ponderado por volumen (ml) del equipo.
+      const precioTintaMl = TintaService.costoMlPonderado(tintas, num(variante.precio_tinta), 0, dto);
       // derive legacy precio_tinta/volumen_tinta for calculator from first valid tinta
       let precioTinta = num(variante.precio_tinta);
       let volumenTinta = 0;
