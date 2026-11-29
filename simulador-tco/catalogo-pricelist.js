@@ -11,6 +11,7 @@
       unidad: 'm²', unidad_velocidad: 'm²/h', unidad_consumo: 'ml/m²'
     },
     'surecolor-f170': { tipo: 'RollToRoll', modos: [{id:1,orden:1,nombre:'Estándar',velocidad_m2h:8.4,consumo_ml_m2:12}], power_print:0.22, power_stby:0.012 },
+	'surecolor-f370': { tipo: 'RollToRoll', modos: [{id:1,orden:1,nombre:'Estándar',velocidad_m2h:8.4,consumo_ml_m2:12}], power_print:0.22, power_stby:0.012 },
 	
     'surecolor-f570': { tipo: 'RollToRoll', 
 						modos: [
@@ -19,20 +20,64 @@
 						], 
 						power_print: 0.2, power_stby: 0.03, 
 						pct_desperdicio: 1.0, num_cabezales: 1,
-						pvp_cabezal: 800, vida_util_meses: 36,
+						pvp_cabezal: 800, vida_util_meses: 60,
 						pvp_coverplus: 0,
 						papeles: [{ id: 1, nombre: 'DS Transfer 90gr', categoria: 'Textil', costo: 25, ancho: 0.6, longitud: 30, desperdicio_pct: 3 }],
 						consumibles: []},
 	
-    'surecolor-f6470': { tipo: 'RollToRoll', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:18.5,consumo_ml_m2:8.86},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:10,consumo_ml_m2:12}], power_print:0.35, power_stby:0.03 },
-    'surecolor-f6470h': { tipo: 'RollToRoll', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:17,consumo_ml_m2:9.5},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:9,consumo_ml_m2:13}], power_print:0.38, power_stby:0.03 },
-    'surecolor-f9570': { tipo: 'RollToRoll', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:25,consumo_ml_m2:9},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:14,consumo_ml_m2:12}], power_print:0.5, power_stby:0.04 },
-    'surecolor-f9570h': { tipo: 'RollToRoll', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:23,consumo_ml_m2:9.5},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:13,consumo_ml_m2:12.5}], power_print:0.52, power_stby:0.04 },
+    'surecolor-f6470': {tipo: 'RollToRoll', 
+						modos: [
+						{id:1,orden:1,nombre:'2.1 Pasadas',velocidad_m2h:37.2,consumo_ml_m2:6.5},
+						{id:2,orden:2,nombre:'2.3 Pasadas',velocidad_m2h:34.5,consumo_ml_m2:6.6},
+						{id:3,orden:3,nombre:'3 Pasadas',velocidad_m2h:26.5,consumo_ml_m2:7}
+						], 
+						power_print: 0.08, power_stby: 0.02, 
+						pct_desperdicio: 1.0, num_cabezales: 1,
+						pvp_cabezal: 980, vida_util_meses: 60,
+						pvp_coverplus: 0,
+						papeles: [{ id: 1, nombre: 'DS Transfer 100gr', categoria: 'Textil', costo: 46, ancho: 1.1, longitud: 100, desperdicio_pct: 3 }],
+						consumibles: []},
+    'surecolor-f6470h': {tipo: 'RollToRoll', 
+						modos: [
+						{id:1,orden:1,nombre:'2.1 Pasadas',velocidad_m2h:37.4,consumo_ml_m2:6.5},
+						{id:2,orden:2,nombre:'3.5 Pasadas',velocidad_m2h:23.4,consumo_ml_m2:6.6},
+						{id:3,orden:3,nombre:'4.7 Pasadas',velocidad_m2h:16.6,consumo_ml_m2:7}
+						], 
+						power_print: 0.08, power_stby: 0.02, 
+						pct_desperdicio: 1.0, num_cabezales: 1,
+						pvp_cabezal: 980, vida_util_meses: 60,
+						pvp_coverplus: 0,
+						papeles: [{ id: 1, nombre: 'DS Transfer 100gr', categoria: 'Textil', costo: 46, ancho: 1.1, longitud: 100, desperdicio_pct: 3 }],
+						consumibles: []},
+    'surecolor-f9570': {tipo: 'RollToRoll', 
+						modos: [
+						{id:1,orden:1,nombre:'2.2 Pasadas',velocidad_m2h:80.0,consumo_ml_m2:6.5},
+						{id:2,orden:2,nombre:'2.7 Pasadas',velocidad_m2h:65.7,consumo_ml_m2:6.6},
+						{id:3,orden:3,nombre:'4.4 Pasadas',velocidad_m2h:39.6,consumo_ml_m2:7}
+						], 
+						power_print: 1.03, power_stby: 0.35, 
+						pct_desperdicio: 1.0, num_cabezales: 1,
+						pvp_cabezal: 4000, vida_util_meses: 60,
+						pvp_coverplus: 0,
+						papeles: [{ id: 1, nombre: 'DS Transfer 60gr', categoria: 'Textil', costo: 105, ancho: 1.6, longitud: 300, desperdicio_pct: 3 }],
+						consumibles: []},
+    'surecolor-f9570h': {tipo: 'RollToRoll', 
+						modos: [
+						{id:1,orden:1,nombre:'2.2 Pasadas',velocidad_m2h:80.0,consumo_ml_m2:6.5},
+						{id:2,orden:2,nombre:'2.7 Pasadas',velocidad_m2h:65.7,consumo_ml_m2:6.6},
+						{id:3,orden:3,nombre:'4.4 Pasadas',velocidad_m2h:39.6,consumo_ml_m2:7}
+						], 
+						power_print: 1.03, power_stby: 0.35, 
+						pct_desperdicio: 1.0, num_cabezales: 1,
+						pvp_cabezal: 4000, vida_util_meses: 60,
+						pvp_coverplus: 0,
+						papeles: [{ id: 1, nombre: 'DS Transfer 60gr', categoria: 'Textil', costo: 105, ancho: 1.6, longitud: 300, desperdicio_pct: 3 }],
+						consumibles: []},
     'surecolor-f1070': { tipo: 'DTG', unidad:'Und', unidad_velocidad:'Und/h', unidad_consumo:'ml/Und', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:25,consumo_ml_m2:4},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:15,consumo_ml_m2:6}], power_print:0.29, power_stby:0.02 },
     'surecolor-f2270': { tipo: 'DTG', unidad:'Und', unidad_velocidad:'Und/h', unidad_consumo:'ml/Und', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:30,consumo_ml_m2:5},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:18,consumo_ml_m2:7}], power_print:0.6, power_stby:0.03 },
     'surecolor-f3070': { tipo: 'DTG', unidad:'Und', unidad_velocidad:'Und/h', unidad_consumo:'ml/Und', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:60,consumo_ml_m2:5},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:35,consumo_ml_m2:7}], power_print:1.2, power_stby:0.05 },
     'surecolor-f10070': { tipo: 'RollToRoll', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:255,consumo_ml_m2:6}], power_print:2.6, power_stby:0.1 },
-    'surecolor-f11070hlr': { tipo: 'RollToRoll', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:255,consumo_ml_m2:6}], power_print:2.8, power_stby:0.1 },
+    'surecolor-f11070h': { tipo: 'RollToRoll', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:255,consumo_ml_m2:6}], power_print:2.8, power_stby:0.1 },
     'surecolor-f20070': { tipo: 'RollToRoll', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:255,consumo_ml_m2:6}], power_print:3.0, power_stby:0.1 }
   };
 
