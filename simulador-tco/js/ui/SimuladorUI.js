@@ -444,7 +444,6 @@
       });
 
       const btnClose = el('button', { type: 'button', class: 'ct-tco-modal-close', 'aria-label': 'Cerrar', title: 'Cerrar', text: '×' });
-      const btnReset = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-secondary', text: 'Restablecer' });
       const btnCancel = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-secondary', text: 'Cancelar' });
       const btnSave = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-primary', text: 'Guardar' });
 
@@ -462,7 +461,7 @@
         ]),
         help,
         grid,
-        el('div', { class: 'ct-tco-modal-actions' }, [btnReset, btnCancel, btnSave])
+        el('div', { class: 'ct-tco-modal-actions' }, [btnCancel, btnSave])
       ]);
 
       const backdrop = el('div', { class: 'ct-tco-modal-backdrop' });
@@ -473,7 +472,6 @@
       btnCancel.addEventListener('click', closeAjustesModal);
       backdrop.addEventListener('click', closeAjustesModal);
       btnSave.addEventListener('click', saveAjustesModal);
-      btnReset.addEventListener('click', () => fillAjustesInputs(true));
       overlay.addEventListener('keydown', trapModalKeydown(dialog, closeAjustesModal));
 
       return { overlay, dialog, inputs, help };
@@ -594,7 +592,6 @@
       const rows = el('div', { class: 'ct-tco-modal-body', id: 'ct-modal-papeles-rows' });
       const help = el('p', { class: 'ct-tco-muted ct-tco-modal-help', id: helpId });
       const btnClose = el('button', { type: 'button', class: 'ct-tco-modal-close', 'aria-label': 'Cerrar', title: 'Cerrar', text: '×' });
-      const btnReset = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-secondary', text: 'Restablecer' });
       const btnCancel = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-secondary', text: 'Cancelar' });
       const btnSave = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-primary', text: 'Guardar' });
 
@@ -612,7 +609,7 @@
         ]),
         help,
         rows,
-        el('div', { class: 'ct-tco-modal-actions' }, [btnReset, btnCancel, btnSave])
+        el('div', { class: 'ct-tco-modal-actions' }, [btnCancel, btnSave])
       ]);
 
       const backdrop = el('div', { class: 'ct-tco-modal-backdrop' });
@@ -623,7 +620,6 @@
       btnCancel.addEventListener('click', closePapelesModal);
       backdrop.addEventListener('click', closePapelesModal);
       btnSave.addEventListener('click', savePapelesModal);
-      btnReset.addEventListener('click', () => buildPapelesRows(store.getEquipoActivo(), true));
       overlay.addEventListener('keydown', trapModalKeydown(dialog, closePapelesModal));
 
       return { overlay, dialog, rows, help, filas: [] };
