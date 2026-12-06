@@ -447,7 +447,6 @@
       function update(variant){
         const v = variant || PM.getDefaultVariant(m);
         const discount = PM.getEffectiveInkDiscount(m, v);
-        const modelBase = Number(m.base_price_usd != null ? m.base_price_usd : m.printer_price) || 0;
         const price = PM.getEffectivePrice(m, v);
         const inks = applyInkDiscount(m.inks, discount);
 
@@ -455,9 +454,13 @@
         if (tcoLink) tcoLink.href = '#tco/' + encodeURIComponent(m.id) + '/' + encodeURIComponent(v.id);
 
         const chips = [];
-        if (v && (variants.length > 1 || v.label !== 'Base')) chips.push(`<span class="chip">${esc(v.label)}</span>`);
-        if (v && price !== modelBase && variants.length > 1) chips.push(`<span class="chip">PVP base: <strong>${formatAmount(modelBase)}</strong></span>`);
-        if (!hasVariants && m.fair_price > 0) chips.push(`<span class="chip">Precio de feria: <strong>${formatAmount(m.fair_price)}</strong></span>`);
+        const material = String(m.material || '').trim();
+        if (material) chips.push(`<span class="chip">SKU: <strong>${esc(material)}</strong></span>`);
+        // En equipos con varias variantes solo se muestra el SKU, sin chips de PVP base ni variante.
+        if (!(hasVariants && variants.length > 1)) {
+          if (v && v.label !== 'Base') chips.push(`<span class="chip">${esc(v.label)}</span>`);
+          if (!hasVariants && m.fair_price > 0) chips.push(`<span class="chip">Precio de feria: <strong>${formatAmount(m.fair_price)}</strong></span>`);
+        }
         elMeta.innerHTML = chips.join('');
 
         elInks.innerHTML = (discount > 0 ? `<div class="row"><span class="chip">Dto. en tinta: ${discount}%</span></div>` : '') + inkCards(inks);

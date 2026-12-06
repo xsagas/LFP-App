@@ -152,6 +152,7 @@
     const model = {
       id,
       name,
+      material: src.material == null ? '' : String(src.material).trim(),
       category: String(src.category || src.catogory || '').trim(),
       net_price_usd: netPrice > 0 ? netPrice : 0,
       markup_pct: Number.isFinite(markupPct) ? markupPct : 0,
