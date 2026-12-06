@@ -276,6 +276,12 @@
 
     const btnCalcular = el('button', { id: 'ct-btn-calcular', type: 'submit', class: 'ct-tco-btn ct-tco-btn-primary', text: 'Calcular Costo' });
 
+    const loadingOverlay = el('div', { class: 'ct-loading-overlay', id: 'ct-loading-overlay', hidden: true, role: 'status', 'aria-live': 'polite' }, [
+      el('span', { class: 'ct-loading-spinner', 'aria-hidden': 'true' }),
+      el('span', { class: 'ct-loading-text', text: 'Calculando...' })
+    ]);
+    document.body.appendChild(loadingOverlay);
+
     const grid = el('div', { class: 'ct-tco-form-grid' }, [
       field('Variante / Plan', 'ct-sim-variante', selVariante),
       field('Modo de impresión', 'ct-sim-modo', selModo),
@@ -1378,12 +1384,7 @@
       calculando = !!activo;
       btnCalcular.disabled = calculando;
       btnCalcular.setAttribute('aria-busy', calculando ? 'true' : 'false');
-      btnCalcular.classList.toggle('ct-tco-btn-loading', calculando);
-      if (calculando) {
-        btnCalcular.innerHTML = '<span class="ct-tco-spinner" aria-hidden="true"></span><span>Calculando…</span>';
-      } else {
-        btnCalcular.textContent = 'Calcular Costo';
-      }
+      if (loadingOverlay) loadingOverlay.hidden = !calculando;
     }
 
     function calcularConFeedback() {
@@ -1456,6 +1457,10 @@
 
     function destroy() {
       if (calcularTimer) { clearTimeout(calcularTimer); calcularTimer = null; }
+      if (loadingOverlay && loadingOverlay.parentNode) {
+        loadingOverlay.hidden = true;
+        loadingOverlay.parentNode.removeChild(loadingOverlay);
+      }
       if (paybackCard._chart) {
         try { paybackCard._chart.destroy(); } catch (e) {}
       }

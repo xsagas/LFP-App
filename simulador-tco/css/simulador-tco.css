@@ -38,8 +38,18 @@
 .ct-tco-btn-secondary{background:var(--ct-bg)}
 .ct-tco-btn:disabled{cursor:progress}
 .ct-tco-btn-primary:disabled{opacity:.85}
-.ct-tco-btn-loading{display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.ct-tco-spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:ct-tco-spin .7s linear infinite;flex:0 0 auto}
+/* Overlay de carga al calcular el costo.
+ * Se monta en <body> para cubrir toda la pantalla; redefine variables del tema. */
+.ct-loading-overlay{
+  --ct-brand:#03045e;--ct-ink:#0a0a0a;
+  position:fixed;inset:0;z-index:260;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:rgba(255,255,255,.78);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  color:var(--ct-ink);font-family:inherit
+}
+.ct-loading-overlay[hidden]{display:none}
+.ct-loading-spinner{width:38px;height:38px;border:3px solid rgba(3,4,94,.18);border-top-color:var(--ct-brand);border-radius:50%;animation:ct-tco-spin .7s linear infinite}
+.ct-loading-text{font-size:15px;font-weight:600;letter-spacing:.01em;color:var(--ct-ink)}
+@media (prefers-reduced-motion:reduce){.ct-loading-spinner{animation-duration:1.4s}}
 @keyframes ct-tco-spin{to{transform:rotate(360deg)}}
 .ct-tco-btn-icon{padding:8px 12px;min-width:40px}
 .ct-tco-resultados{display:grid;gap:14px;min-width:0}
