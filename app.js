@@ -307,8 +307,8 @@
           <div class="ink-item">
             <p class="ink-name">${esc(ink.name)}</p>
             <p class="ink-meta">Precio: <strong>${priceStr}</strong>${priceOldStr ? ` <span class="ink-price-old">${priceOldStr}</span>` : ''}</p>
-            ${ink.capacity_ml ? `<p class="ink-meta">Capacidad: ${ink.capacity_ml} ml</p>` : ''}
-            ${equivStr ? `<p class="ink-meta">Equivalente: <strong>${equivStr}</strong> / L</p>` : ''}
+            ${ink.capacity_ml ? `<p class="ink-meta">Capacidad: <strong>${ink.capacity_ml} ml</strong></p>` : ''}
+            ${equivStr ? `<p class="ink-meta">Equivalente: <strong>${equivStr} / L</strong></p>` : ''}
             ${costStr ? `<p class="ink-meta">Costo (ml): <strong>${costStr}</strong></p>` : ''}
           </div>`;
         }).join('')}
@@ -412,7 +412,7 @@
                 <div class="ink-item">
                   <p class="ink-name">${esc(a.label)}</p>
                   <p class="ink-meta">Precio: <strong>${formatAmount(a.price_usd)}</strong></p>
-                  ${a.sku ? `<p class="ink-meta">SKU: ${esc(a.sku)}</p>` : ''}
+                  ${a.sku ? `<p class="ink-meta">SKU: <strong>${esc(a.sku)}</strong></p>` : ''}
                 </div>`).join('')}
             </div>
           </div>` : ''}

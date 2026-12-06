@@ -228,6 +228,7 @@
     .ink-item{background:var(--surface-sidebar);border:var(--border);border-radius:var(--radius-nested);padding:10px}
     .ink-name{margin:0;font-weight:600;color:var(--ink)}
     .ink-meta{margin:0;color:var(--ink-muted);font-size:var(--fs-sm)}
+    .ink-meta strong{color:var(--ink);font-weight:700}
     .ink-price-old{color:var(--ink-muted);text-decoration:line-through;font-weight:400;margin-left:2px}
 
     .product-view{display:flow-root}
