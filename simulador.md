@@ -80,6 +80,8 @@ TCOCalculator.calcularTCO(params)
 > `horas_dia` define la jornada diaria y **sí interviene** en el costo de energía por m².
 >
 > El botón **Ajustes** del simulador permite cambiar y guardar en el navegador los valores globales de salario, arrendamiento, meses de depreciación, costo de energía y desperdicio de tinta. Los valores monetarios se capturan en la moneda activa (Usd, o Cop con la TRM del usuario) y se almacenan en Usd. Al guardar, el ajuste prevalece sobre el valor global del catálogo; el desperdicio de tinta ajustado también prevalece sobre el valor del perfil de cada equipo.
+>
+> El botón de **papeles** (icono de cinta) permite editar el nombre, costo del rollo, ancho, longitud y desperdicio de cada papel del equipo activo. Los cambios se guardan en el navegador, se capturan en la moneda activa y se aplican al cálculo y a la lista de sustratos.
 
 ---
 

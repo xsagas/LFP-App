@@ -53,6 +53,9 @@
       openAjustes: function () {
         if (typeof ui.openAjustes === 'function') ui.openAjustes();
       },
+      openPapeles: function () {
+        if (typeof ui.openPapeles === 'function') ui.openPapeles();
+      },
       destroy: function () {
         ui.destroy();
       },

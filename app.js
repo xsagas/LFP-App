@@ -661,6 +661,13 @@
           <div class="card-head-row">
             <h1 class="title1" tabindex="-1">Simular Costos</h1>
             <div class="card-head-actions">
+              <button type="button" class="card-edit" data-role="tco-papeles" aria-haspopup="dialog" aria-controls="ct-modal-papeles" aria-label="Ajustes de papeles" title="Ajustes de papeles" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <circle cx="8" cy="12" r="5"/>
+                  <circle cx="8" cy="12" r="1.6"/>
+                  <path d="M13 9.5h7a2 2 0 0 1 2 2v1a2 2 0 0 1-2 2h-7"/>
+                </svg>
+              </button>
               <button type="button" class="card-edit" data-role="tco-ajustes" aria-haspopup="dialog" aria-controls="ct-modal-ajustes" aria-label="Ajustes de cálculo" title="Ajustes de cálculo" disabled>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                   <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
@@ -709,13 +716,18 @@
             display: { currency, trm: getTrm() },
             onError: (err) => { console.warn('[TCO]', err); }
           });
-          const ajustesBtn = header.querySelector('[data-role="tco-ajustes"]');
-          if (ajustesBtn) {
-            ajustesBtn.disabled = false;
-            ajustesBtn.addEventListener('click', () => {
-              if (tcoInstance && typeof tcoInstance.openAjustes === 'function') tcoInstance.openAjustes();
+          const accionesTco = [
+            ['[data-role="tco-papeles"]', 'openPapeles'],
+            ['[data-role="tco-ajustes"]', 'openAjustes']
+          ];
+          accionesTco.forEach(function (accion) {
+            const btn = header.querySelector(accion[0]);
+            if (!btn) return;
+            btn.disabled = false;
+            btn.addEventListener('click', () => {
+              if (tcoInstance && typeof tcoInstance[accion[1]] === 'function') tcoInstance[accion[1]]();
             });
-          }
+          });
         } catch (e) {
           mountEl.innerHTML = '<div class="noscript">No se pudo cargar el simulador: ' + esc(e && e.message ? e.message : String(e)) + '</div>';
           console.error(e);

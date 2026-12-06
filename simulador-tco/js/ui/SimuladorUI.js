@@ -154,6 +154,72 @@
       return Object.assign({}, catalogo().globales || {}, ajustes);
     }
 
+    // ---------------------------------------------------------------------
+    // Ajustes de papeles por equipo
+    // Estructura: { [equipoId]: { [papelId]: { nombre?, costo?, ancho?, longitud?, desperdicio_pct? } } }
+    // Solo se guardan los campos modificados; los montos se almacenan en USD.
+    // ---------------------------------------------------------------------
+    const PAPELES_KEY = 'pl_tco_papeles';
+
+    function loadPapelesAjustes() {
+      const out = {};
+      try {
+        const raw = localStorage.getItem(PAPELES_KEY);
+        if (!raw) return out;
+        const parsed = JSON.parse(raw);
+        Object.keys(parsed || {}).forEach((eqId) => {
+          const papeles = parsed[eqId];
+          if (!papeles || typeof papeles !== 'object') return;
+          const limpio = {};
+          Object.keys(papeles).forEach((pk) => {
+            const src = papeles[pk];
+            if (!src || typeof src !== 'object') return;
+            const item = {};
+            if (typeof src.nombre === 'string' && src.nombre.trim()) item.nombre = src.nombre.trim();
+            ['costo', 'ancho', 'longitud', 'desperdicio_pct'].forEach((k) => {
+              const n = Number(src[k]);
+              if (Number.isFinite(n) && n >= 0) item[k] = n;
+            });
+            if (Object.keys(item).length) limpio[pk] = item;
+          });
+          if (Object.keys(limpio).length) out[String(eqId)] = limpio;
+        });
+      } catch (e) { /* localStorage no disponible o JSON inválido */ }
+      return out;
+    }
+
+    let papelesAjustes = loadPapelesAjustes();
+
+    function persistPapelesAjustes() {
+      try { localStorage.setItem(PAPELES_KEY, JSON.stringify(papelesAjustes)); } catch (e) {}
+    }
+
+    function papelKey(p, i) {
+      if (p && p.id != null) return String(p.id);
+      if (p && p.substrate_id != null) return String(p.substrate_id);
+      return String(i);
+    }
+
+    function papelNombre(p, i) {
+      return (p && p.nombre) || ('Papel ' + (i + 1));
+    }
+
+    function papelesEfectivos(eq) {
+      const base = (eq && Array.isArray(eq.papeles)) ? eq.papeles : [];
+      const cambios = papelesAjustes[String(eq && eq.id)] || {};
+      return base.map((p, i) => {
+        const ov = cambios[papelKey(p, i)];
+        if (!ov) return p;
+        return Object.assign({}, p, {
+          nombre: ov.nombre != null ? ov.nombre : p.nombre,
+          costo: ov.costo != null ? num(ov.costo) : num(p.costo),
+          ancho: ov.ancho != null ? num(ov.ancho) : num(p.ancho),
+          longitud: ov.longitud != null ? num(ov.longitud) : num(p.longitud),
+          desperdicio_pct: ov.desperdicio_pct != null ? num(ov.desperdicio_pct) : num(p.desperdicio_pct)
+        });
+      });
+    }
+
     container.classList.add('ct-tco');
     container.innerHTML = '';
 
@@ -517,6 +583,274 @@
       if (state.resultados) doCalcular();
     }
 
+    // ---------------------------------------------------------------------
+    // Ajustes de papeles (modal)
+    // ---------------------------------------------------------------------
+    const papelesModal = buildPapelesModal();
+
+    function buildPapelesModal() {
+      const titleId = 'ct-modal-papeles-title';
+      const helpId = 'ct-modal-papeles-help';
+      const rows = el('div', { class: 'ct-tco-modal-body', id: 'ct-modal-papeles-rows' });
+      const help = el('p', { class: 'ct-tco-muted ct-tco-modal-help', id: helpId });
+      const btnClose = el('button', { type: 'button', class: 'ct-tco-modal-close', 'aria-label': 'Cerrar', title: 'Cerrar', text: '×' });
+      const btnReset = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-secondary', text: 'Restablecer' });
+      const btnCancel = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-secondary', text: 'Cancelar' });
+      const btnSave = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-primary', text: 'Guardar' });
+
+      const dialog = el('div', {
+        class: 'ct-tco-modal-dialog',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': titleId,
+        'aria-describedby': helpId,
+        tabindex: '-1'
+      }, [
+        el('div', { class: 'ct-tco-modal-head' }, [
+          el('h3', { class: 'ct-tco-modal-title', id: titleId, text: 'Papeles del equipo' }),
+          btnClose
+        ]),
+        help,
+        rows,
+        el('div', { class: 'ct-tco-modal-actions' }, [btnReset, btnCancel, btnSave])
+      ]);
+
+      const backdrop = el('div', { class: 'ct-tco-modal-backdrop' });
+      const overlay = el('div', { class: 'ct-tco-modal', id: 'ct-modal-papeles', hidden: true }, [backdrop, dialog]);
+      document.body.appendChild(overlay);
+
+      btnClose.addEventListener('click', closePapelesModal);
+      btnCancel.addEventListener('click', closePapelesModal);
+      backdrop.addEventListener('click', closePapelesModal);
+      btnSave.addEventListener('click', savePapelesModal);
+      btnReset.addEventListener('click', () => buildPapelesRows(store.getEquipoActivo(), true));
+      overlay.addEventListener('keydown', trapModalKeydown(dialog, closePapelesModal));
+
+      return { overlay, dialog, rows, help, filas: [] };
+    }
+
+    function papelField(label, input, id, extraClass) {
+      return el('div', { class: 'ct-tco-field' + (extraClass ? ' ' + extraClass : '') }, [
+        el('label', { class: 'ct-tco-label', for: id, text: label }),
+        input
+      ]);
+    }
+
+    function leerNumeroPapel(input) {
+      const raw = (input.value || '').trim();
+      if (raw === '' || !FormatoEs.esDecimalValido(raw)) return null;
+      try { return FormatoEs.parseDecimalEs(raw); } catch (e) { return null; }
+    }
+
+    function actualizarResumenPapel(fila) {
+      const display = getDisplay();
+      const costo = leerNumeroPapel(fila.costo);
+      const ancho = leerNumeroPapel(fila.ancho);
+      const longitud = leerNumeroPapel(fila.longitud);
+      if (costo == null || ancho == null || longitud == null || !(ancho > 0) || !(longitud > 0)) {
+        fila.resumen.textContent = 'Costo por m²: —';
+        return;
+      }
+      const costoM2 = costo / (ancho * longitud);
+      fila.resumen.textContent = 'Costo por m²: '
+        + (display.currency === 'COP' ? 'Cop ' : 'Usd ')
+        + FormatoEs.fmtEs(costoM2, 2);
+    }
+
+    function buildPapelesRows(eq, usarDefaults) {
+      clear(papelesModal.rows);
+      papelesModal.filas = [];
+      const base = (eq && Array.isArray(eq.papeles)) ? eq.papeles : [];
+      if (!base.length) {
+        papelesModal.rows.appendChild(el('p', { class: 'ct-tco-muted', text: 'Este equipo no tiene papeles configurados.' }));
+        return;
+      }
+      const efectivos = papelesEfectivos(eq);
+      const display = getDisplay();
+      const cur = display.currency === 'COP' ? 'Cop' : 'Usd';
+
+      base.forEach((p, i) => {
+        const valor = usarDefaults ? p : (efectivos[i] || p);
+        const idBase = 'ct-papel-' + i;
+        const nombre = el('input', {
+          id: idBase + '-nombre',
+          type: 'text',
+          class: 'ct-tco-control',
+          value: papelNombre(valor, i),
+          'aria-label': 'Nombre del papel ' + (i + 1)
+        });
+        const costo = el('input', {
+          id: idBase + '-costo',
+          type: 'text',
+          inputmode: 'decimal',
+          class: 'ct-tco-control ct-campo-decimal',
+          value: fmtAjusteNum(toDisplayAmount(num(valor.costo))),
+          'aria-label': 'Costo del rollo del papel ' + (i + 1) + ' (' + cur + ')'
+        });
+        const ancho = el('input', {
+          id: idBase + '-ancho',
+          type: 'text',
+          inputmode: 'decimal',
+          class: 'ct-tco-control ct-campo-decimal',
+          value: fmtAjusteNum(num(valor.ancho)),
+          'aria-label': 'Ancho del papel ' + (i + 1) + ' (m)'
+        });
+        const longitud = el('input', {
+          id: idBase + '-longitud',
+          type: 'text',
+          inputmode: 'decimal',
+          class: 'ct-tco-control ct-campo-decimal',
+          value: fmtAjusteNum(num(valor.longitud)),
+          'aria-label': 'Longitud del papel ' + (i + 1) + ' (m)'
+        });
+        const desperdicio = el('input', {
+          id: idBase + '-desperdicio',
+          type: 'text',
+          inputmode: 'decimal',
+          class: 'ct-tco-control ct-campo-decimal',
+          value: fmtAjusteNum(num(valor.desperdicio_pct)),
+          'aria-label': 'Desperdicio del papel ' + (i + 1) + ' (%)'
+        });
+        const resumen = el('div', { class: 'ct-tco-papel-resumen' });
+        const fila = {
+          index: i,
+          key: papelKey(p, i),
+          base: p,
+          nombre,
+          costo,
+          ancho,
+          longitud,
+          desperdicio,
+          resumen
+        };
+        papelesModal.filas.push(fila);
+
+        papelesModal.rows.appendChild(el('div', { class: 'ct-tco-papel-card' }, [
+          el('div', { class: 'ct-tco-papel-title', text: 'Papel ' + (i + 1) }),
+          el('div', { class: 'ct-tco-papel-grid' }, [
+            papelField('Nombre', nombre, idBase + '-nombre', 'ct-tco-papel-nombre'),
+            papelField('Costo del rollo (' + cur + ')', costo, idBase + '-costo'),
+            papelField('Ancho (m)', ancho, idBase + '-ancho'),
+            papelField('Longitud (m)', longitud, idBase + '-longitud'),
+            papelField('Desperdicio (%)', desperdicio, idBase + '-desperdicio')
+          ]),
+          resumen
+        ]));
+
+        [nombre, costo, ancho, longitud, desperdicio].forEach((input) => {
+          input.addEventListener('input', () => {
+            input.classList.remove('ct-tco-input-error');
+            actualizarResumenPapel(fila);
+          });
+        });
+        actualizarResumenPapel(fila);
+      });
+    }
+
+    function openPapelesModal() {
+      const eq = store.getEquipoActivo();
+      if (!eq) return;
+      lastFocused = document.activeElement;
+      buildPapelesRows(eq, false);
+      const display = getDisplay();
+      papelesModal.help.textContent = 'Edita los papeles/sustratos de ' + (eq.modelo || 'este equipo') + '. Se guardan solo en este navegador.'
+        + (display.currency === 'COP'
+          ? ' Los costos se convierten con la TRM activa (' + FormatoEs.fmtEs(display.trm, 2) + ' Cop/Usd).'
+          : '');
+      lockBackground();
+      papelesModal.overlay.hidden = false;
+      papelesModal.overlay.scrollTop = 0;
+      const firstInput = papelesModal.dialog.querySelector('input');
+      const target = firstInput || papelesModal.dialog;
+      try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+    }
+
+    function closePapelesModal() {
+      papelesModal.overlay.hidden = true;
+      unlockBackground(true);
+      if (lastFocused && typeof lastFocused.focus === 'function') {
+        try { lastFocused.focus({ preventScroll: true }); } catch (e) {}
+      }
+      lastFocused = null;
+    }
+
+    function casiIgualPapel(a, b) {
+      const x = num(a);
+      const y = num(b);
+      if (x === y) return true;
+      return Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x), Math.abs(y));
+    }
+
+    function savePapelesModal() {
+      const eq = store.getEquipoActivo();
+      if (!eq) return;
+      const display = getDisplay();
+      const eqKey = String(eq.id);
+      const next = {};
+      let invalid = null;
+      let invalidMsg = '';
+
+      papelesModal.filas.some((fila) => {
+        const nombre = (fila.nombre.value || '').trim();
+        if (!nombre) {
+          invalid = fila.nombre;
+          invalidMsg = 'El nombre del papel no puede quedar vacío.';
+          return true;
+        }
+        const numeros = [fila.costo, fila.ancho, fila.longitud, fila.desperdicio];
+        const invalido = numeros.find((input) => leerNumeroPapel(input) == null);
+        if (invalido) {
+          invalid = invalido;
+          invalidMsg = 'Completa todos los valores con números válidos (coma decimal).';
+          return true;
+        }
+        let costo = leerNumeroPapel(fila.costo);
+        const ancho = leerNumeroPapel(fila.ancho);
+        const longitud = leerNumeroPapel(fila.longitud);
+        const desperdicio = leerNumeroPapel(fila.desperdicio);
+        if (display.currency === 'COP' && display.trm) costo = costo / display.trm;
+        if (costo < 0) {
+          invalid = fila.costo;
+          invalidMsg = 'El costo no puede ser negativo.';
+          return true;
+        }
+        if (!(ancho > 0) || !(longitud > 0)) {
+          invalid = !(ancho > 0) ? fila.ancho : fila.longitud;
+          invalidMsg = 'El ancho y la longitud deben ser mayores a 0.';
+          return true;
+        }
+        if (desperdicio < 0 || desperdicio > 99.99) {
+          invalid = fila.desperdicio;
+          invalidMsg = 'El desperdicio debe estar entre 0 y 99,99.';
+          return true;
+        }
+
+        const base = fila.base || {};
+        const cambios = {};
+        if (nombre !== (base.nombre || ('Papel ' + (fila.index + 1)))) cambios.nombre = nombre;
+        if (!casiIgualPapel(costo, base.costo)) cambios.costo = costo;
+        if (!casiIgualPapel(ancho, base.ancho)) cambios.ancho = ancho;
+        if (!casiIgualPapel(longitud, base.longitud)) cambios.longitud = longitud;
+        if (!casiIgualPapel(desperdicio, base.desperdicio_pct)) cambios.desperdicio_pct = desperdicio;
+        if (Object.keys(cambios).length) next[fila.key] = cambios;
+        return false;
+      });
+
+      if (invalid) {
+        invalid.classList.add('ct-tco-input-error');
+        invalid.focus();
+        papelesModal.help.textContent = invalidMsg;
+        return;
+      }
+
+      if (Object.keys(next).length) papelesAjustes[eqKey] = next;
+      else delete papelesAjustes[eqKey];
+      persistPapelesAjustes();
+      closePapelesModal();
+      populateCascades();
+      if (state.resultados) doCalcular();
+    }
+
     function buildUsoRows(eq) {
       clear(modal.rows);
       const colors = getEquipoColors(eq);
@@ -743,20 +1077,26 @@
     }
 
     // Populate & bind
+    function papelOpciones(eq) {
+      return papelesEfectivos(eq).map((p, i) => {
+        const nombre = papelNombre(p, i);
+        const cat = p.categoria ? ' · ' + p.categoria : '';
+        const area = (Number(p.ancho) || 0) * (Number(p.longitud) || 0);
+        const costM2 = area > 0 ? (Number(p.costo) || 0) / area : null;
+        const costLabel = costM2 != null
+          ? ' — ' + (currencyCode() === 'COP' ? 'Cop ' : 'Usd ') + FormatoEs.fmtEs(toDisplayAmount(costM2), 2) + '/m²'
+          : '';
+        return { value: i, label: nombre + cat + costLabel };
+      });
+    }
+
     function populateCascades() {
       const eq = store.getEquipoActivo();
       if (!eq) return;
       state.equipoId = eq.id;
       fillSelect(selVariante, (eq.variantes || []).map((v, i) => ({ value: i, label: v.modelo || ('Variante ' + (i + 1)) })), state.varianteIndex);
       fillSelect(selModo, (eq.modos || []).map((m, i) => ({ value: i, label: m.nombre || ('Modo ' + (i + 1)) })), state.modoIndex);
-      fillSelect(selPapel, (eq.papeles || []).map((p, i) => {
-        const nombre = p.nombre || ('Papel ' + (i + 1));
-        const cat = p.categoria ? ' · ' + p.categoria : '';
-        const area = (Number(p.ancho) || 0) * (Number(p.longitud) || 0);
-        const costM2 = area > 0 ? (Number(p.costo) || 0) / area : null;
-        const costLabel = costM2 != null ? ' — $' + costM2.toFixed(2) + '/m²' : '';
-        return { value: i, label: nombre + cat + costLabel };
-      }), state.papelIndex);
+      fillSelect(selPapel, papelOpciones(eq), state.papelIndex);
       updateKpisForEquipo(eq);
     }
 
@@ -786,7 +1126,7 @@
       if (!eq) throw new ValidationError('Seleccione un equipo');
       const variante = (eq.variantes || [])[Number(selVariante.value) || 0] || (eq.variantes || [])[0] || {};
       const modo = (eq.modos || [])[Number(selModo.value) || 0] || (eq.modos || [])[0] || {};
-      const papel = (eq.papeles || [])[Number(selPapel.value) || 0] || null;
+      const papel = papelesEfectivos(eq)[Number(selPapel.value) || 0] || null;
       const g = globalesEfectivos();
 
       const metrosMes = readDecimal(inpMetros, 'Metros/mes debe ser mayor a 0');
@@ -1082,7 +1422,9 @@
     }
 
     function refreshDisplay() {
-      updateKpisForEquipo(store.getEquipoActivo());
+      const eq = store.getEquipoActivo();
+      updateKpisForEquipo(eq);
+      if (eq) fillSelect(selPapel, papelOpciones(eq), state.papelIndex);
       if (state.resultados && state.contexto) {
         renderResultados(state.resultados, state.contexto);
         if (state.payback) updatePaybackUI(state.payback);
@@ -1109,12 +1451,16 @@
         ajustesModal.overlay.hidden = true;
         ajustesModal.overlay.parentNode.removeChild(ajustesModal.overlay);
       }
+      if (papelesModal && papelesModal.overlay && papelesModal.overlay.parentNode) {
+        papelesModal.overlay.hidden = true;
+        papelesModal.overlay.parentNode.removeChild(papelesModal.overlay);
+      }
       unlockBackground(false);
       container.innerHTML = '';
       container.classList.remove('ct-tco');
     }
 
-    return { init, destroy, recomputePayback, doCalcular, populateCascades, setDisplay, openAjustes: openAjustesModal };
+    return { init, destroy, recomputePayback, doCalcular, populateCascades, setDisplay, openAjustes: openAjustesModal, openPapeles: openPapelesModal };
   }
 
   global.CTTCO = global.CTTCO || {};

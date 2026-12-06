@@ -122,6 +122,12 @@ body.ct-tco-modal-open .product-scroll{overflow:hidden}
 .ct-tco-modal-body{display:grid;gap:10px}
 .ct-tco-ajustes-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(max-width:480px){.ct-tco-ajustes-grid{grid-template-columns:1fr}}
+.ct-tco-papel-card{display:grid;gap:10px;padding:12px;border:1px solid var(--ct-line);border-radius:10px;background:var(--ct-bg)}
+.ct-tco-papel-title{font-size:13px;font-weight:700;color:var(--ct-ink)}
+.ct-tco-papel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ct-tco-papel-nombre{grid-column:1/-1}
+.ct-tco-papel-resumen{font-size:12px;color:var(--ct-muted)}
+@media(max-width:480px){.ct-tco-papel-grid{grid-template-columns:1fr}.ct-tco-papel-nombre{grid-column:auto}}
 .ct-tco-uso-row{display:grid;grid-template-columns:22px 48px minmax(0,1fr) auto;align-items:center;gap:10px}
 .ct-tco-color-dot{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 .ct-tco-uso-code{font-weight:700;font-size:14px;color:var(--ct-ink)}
