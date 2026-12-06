@@ -730,9 +730,9 @@
           el('div', { class: 'ct-tco-papel-grid' }, [
             papelField('Nombre', nombre, idBase + '-nombre', 'ct-tco-papel-nombre'),
             papelField('Costo del rollo (' + cur + ')', costo, idBase + '-costo'),
+            papelField('Desperdicio (%)', desperdicio, idBase + '-desperdicio'),
             papelField('Ancho (m)', ancho, idBase + '-ancho'),
-            papelField('Longitud (m)', longitud, idBase + '-longitud'),
-            papelField('Desperdicio (%)', desperdicio, idBase + '-desperdicio')
+            papelField('Longitud (m)', longitud, idBase + '-longitud')
           ]),
           resumen
         ]));
