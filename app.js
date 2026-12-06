@@ -320,12 +320,6 @@
       cover.className = 'cover';
       cover.innerHTML = `
         <h1 class="cover-title" tabindex="-1">LFP App</h1>
-        <div class="cover-info">
-          <ul class="cover-info-list">
-            <li>Precios vigentes hasta el 31 Marzo 2027</li>
-            <li>${esc(LEGAL_NOTE)}</li>
-          </ul>
-        </div>
         <div class="cover-search">
           <div class="search">
             <label class="sr-only" for="cover-q">Buscar modelo</label>
@@ -336,6 +330,12 @@
           <p class="cover-search-meta" id="cover-search-count" aria-live="polite"></p>
           <div class="cover-models" id="cover-models"></div>
           <p class="search-empty" id="cover-search-empty" hidden></p>
+        </div>
+        <div class="cover-info">
+          <ul class="cover-info-list">
+            <li>Precios vigentes hasta el 31 Marzo 2027</li>
+            <li>${esc(LEGAL_NOTE)}</li>
+          </ul>
         </div>`;
       return cover;
     }
