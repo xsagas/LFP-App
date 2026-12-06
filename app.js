@@ -655,7 +655,7 @@
       const trm = getTrm();
       const tcoSubtitle = (currency === 'COP' && trm)
         ? `${esc(model.name)} · Valores mostrados en Cop (TRM: ${Number(manualTrm).toLocaleString('es-CO',{minimumFractionDigits:2, maximumFractionDigits:2}).replace(/\./g, '')} Cop/Usd). Cálculos base en Usd.`
-        : `${esc(model.name)} · Cálculo y valores en Usd.`;
+        : `${esc(model.name)} · Costo unitario / ROI.`;
       header.innerHTML = `
         <div class="card-head">
           <div class="card-head-row">
@@ -1174,7 +1174,7 @@
               const trm = getTrm();
               sub.textContent = (currency === 'COP' && trm)
                 ? `${model.name} · Valores mostrados en Cop (TRM: ${Number(manualTrm).toLocaleString('es-CO',{minimumFractionDigits:2, maximumFractionDigits:2}).replace(/\./g, '')} Cop/Usd). Cálculos base en Usd.`
-                : `${model.name} · Cálculo y valores en Usd.`;
+                : `${model.name} · Costo unitario / ROI.`;
             }
           } else {
             renderTcoView(id, { variantId });
