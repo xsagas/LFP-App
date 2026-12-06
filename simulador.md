@@ -123,7 +123,7 @@ $$
 \end{cases}
 $$
 
-El modal **Uso de tinta por color** permite definir el consumo real por color; su suma reemplaza al consumo teórico del modo. Si se limpia el modal (“Usar consumo del modo”), vuelve a aplicarse el modo.
+El modal **Uso de tinta por color** permite definir el consumo real por color; su suma reemplaza al consumo teórico del modo. Si se cancela el modal, se descarta el consumo por color y vuelve a aplicarse el consumo del modo.
 
 #### 4.1.3 Costo de tinta por m²
 

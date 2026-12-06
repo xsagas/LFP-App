@@ -238,7 +238,6 @@
 
       const btnClose = el('button', { type: 'button', class: 'ct-tco-modal-close', 'aria-label': 'Cerrar', title: 'Cerrar', text: '×' });
       const btnCancel = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-secondary', text: 'Cancelar' });
-      const btnMode = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-secondary', text: 'Usar consumo del modo' });
       const btnSave = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-primary', text: 'Guardar' });
 
       const dialog = el('div', {
@@ -256,7 +255,7 @@
         help,
         rows,
         total,
-        el('div', { class: 'ct-tco-modal-actions' }, [btnMode, btnCancel, btnSave])
+        el('div', { class: 'ct-tco-modal-actions' }, [btnCancel, btnSave])
       ]);
 
       const backdrop = el('div', { class: 'ct-tco-modal-backdrop' });
@@ -266,10 +265,9 @@
       document.body.appendChild(overlay);
 
       btnClose.addEventListener('click', closeUsoModal);
-      btnCancel.addEventListener('click', closeUsoModal);
+      btnCancel.addEventListener('click', cancelUsoModal);
       backdrop.addEventListener('click', closeUsoModal);
       btnSave.addEventListener('click', saveUsoModal);
-      btnMode.addEventListener('click', useModoConsumo);
       overlay.addEventListener('keydown', onModalKeydown);
 
       return { overlay, dialog, rows, total, help, btnSave };
@@ -396,7 +394,7 @@
       if (!eq) return;
       lastFocused = document.activeElement;
       const unit = unidadConsumo(eq);
-      modal.help.textContent = 'Define el uso de tinta por color (' + unit + '). Si el total es 0 se usará el consumo del modo seleccionado.';
+      modal.help.textContent = 'Define el uso de tinta por color (' + unit + '). Si el total es 0 se usará el consumo del modo seleccionado. Cancelar restablece el modo.';
       buildUsoRows(eq);
       updateModalTotal();
       lockBackground();
@@ -454,7 +452,7 @@
       closeUsoModal();
     }
 
-    function useModoConsumo() {
+    function cancelUsoModal() {
       state.usoTintaPorColor = {};
       state.agregarUsoTinta = false;
       updateKpisForEquipo(store.getEquipoActivo());
