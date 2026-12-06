@@ -36,6 +36,11 @@
 .ct-tco-btn:focus-visible{outline:2px solid var(--ct-brand);outline-offset:2px}
 .ct-tco-btn-primary{background:var(--ct-brand);border-color:var(--ct-brand);color:#fff}
 .ct-tco-btn-secondary{background:var(--ct-bg)}
+.ct-tco-btn:disabled{cursor:progress}
+.ct-tco-btn-primary:disabled{opacity:.85}
+.ct-tco-btn-loading{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.ct-tco-spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:ct-tco-spin .7s linear infinite;flex:0 0 auto}
+@keyframes ct-tco-spin{to{transform:rotate(360deg)}}
 .ct-tco-btn-icon{padding:8px 12px;min-width:40px}
 .ct-tco-resultados{display:grid;gap:14px;min-width:0}
 .ct-tco-resultados > *{min-width:0}

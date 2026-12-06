@@ -1371,12 +1371,41 @@
       }
     }
 
+    let calculando = false;
+    let calcularTimer = null;
+
+    function setCalculando(activo) {
+      calculando = !!activo;
+      btnCalcular.disabled = calculando;
+      btnCalcular.setAttribute('aria-busy', calculando ? 'true' : 'false');
+      btnCalcular.classList.toggle('ct-tco-btn-loading', calculando);
+      if (calculando) {
+        btnCalcular.innerHTML = '<span class="ct-tco-spinner" aria-hidden="true"></span><span>Calculando…</span>';
+      } else {
+        btnCalcular.textContent = 'Calcular Costo';
+      }
+    }
+
+    function calcularConFeedback() {
+      if (calculando) return;
+      setCalculando(true);
+      // Pequeña pausa para que el spinner sea perceptible antes del cálculo síncrono.
+      calcularTimer = setTimeout(() => {
+        calcularTimer = null;
+        try {
+          doCalcular();
+        } finally {
+          setCalculando(false);
+        }
+      }, 350);
+    }
+
     function dispatch(name, detail) {
       try { container.dispatchEvent(new CustomEvent(name, { detail, bubbles: true })); } catch (e) {}
     }
 
     // Events
-    form.addEventListener('submit', (e) => { e.preventDefault(); doCalcular(); });
+    form.addEventListener('submit', (e) => { e.preventDefault(); calcularConFeedback(); });
     selVariante.addEventListener('change', () => { state.varianteIndex = Number(selVariante.value) || 0; updateKpisForEquipo(store.getEquipoActivo()); });
     selModo.addEventListener('change', () => { state.modoIndex = Number(selModo.value) || 0; updateKpisForEquipo(store.getEquipoActivo()); });
     selPapel.addEventListener('change', () => { state.papelIndex = Number(selPapel.value) || 0; });
@@ -1426,6 +1455,7 @@
     }
 
     function destroy() {
+      if (calcularTimer) { clearTimeout(calcularTimer); calcularTimer = null; }
       if (paybackCard._chart) {
         try { paybackCard._chart.destroy(); } catch (e) {}
       }
