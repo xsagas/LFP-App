@@ -773,6 +773,7 @@
         cvu_m2: num(data.cvu_m2),
         metros_mes: num(params.metros_mes),
         costos_fijos_mensual: num(data.costos_fijos_mensual.total),
+        depreciacion_mensual: num(data.costos_fijos_mensual.depreciacion),
         margen_pct: margenPct,
         tasa_anual_pct: tasa,
         meses_depreciacion: num(g.meses_depreciacion, 60)

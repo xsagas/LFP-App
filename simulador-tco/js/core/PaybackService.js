@@ -13,6 +13,7 @@
     const cvu = num(p.cvu_m2);
     const metrosMes = num(p.metros_mes);
     const costosFijosMensual = num(p.costos_fijos_mensual);
+    const depreciacionMensual = num(p.depreciacion_mensual);
     const margenPct = num(p.margen_pct);
     const tasaAnualPct = num(p.tasa_anual_pct);
     const horizonte = Math.max(1, Math.ceil(num(p.meses_depreciacion, 60)));
@@ -23,13 +24,18 @@
       precioVentaM2 = tco / (1 - margen);
     }
     const ingresoMensual = precioVentaM2 * metrosMes;
-    const margenMensual = ingresoMensual - (cvu * metrosMes) - costosFijosMensual;
+    // Payback de caja: la depreciación no es una salida de caja mensual.
+    // Se excluye del margen para no restar la inversión dos veces (inversión inicial + depreciación).
+    const costosFijosCaja = Math.max(0, costosFijosMensual - depreciacionMensual);
+    const margenMensual = ingresoMensual - (cvu * metrosMes) - costosFijosCaja;
 
     const resultado = {
       inversion_inicial: inversion,
       precio_venta_m2: precioVentaM2,
       ingreso_mensual: ingresoMensual,
       margen_mensual: margenMensual,
+      costos_fijos_caja: costosFijosCaja,
+      depreciacion_mensual: depreciacionMensual,
       volumen_mensual: metrosMes,
       payback_simple: null,
       payback_descontado: null,
@@ -60,7 +66,7 @@
       if (margenMensual <= 0) return { valor: null, estado: 'Sin retorno' };
 
       let acumPrev = -inversion;
-      for (let n = 1; n <= 720; n++) {
+      for (let n = 1; n <= horizonte; n++) {
         const flujo = tipo === 'simple' ? margenMensual : (margenMensual / Math.pow(1 + r, n));
         const acum = acumPrev + flujo;
         if (acum >= 0) {
@@ -69,7 +75,7 @@
         }
         acumPrev = acum;
       }
-      return { valor: null, estado: 'Mayor a 60 meses' };
+      return { valor: null, estado: 'Mayor a ' + horizonte + ' meses' };
     }
 
     const simple = calc('simple');
