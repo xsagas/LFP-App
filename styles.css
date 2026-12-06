@@ -223,6 +223,7 @@
     .color-dot{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid var(--hairline);vertical-align:middle}
     .ink-sku-group{margin:14px 0 6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-muted)}
     .ink-sku-group:first-child{margin-top:0}
+    #ink-list-content .ink-sku-group{display:none}
 
     .ink-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:10px}
     .ink-item{background:var(--surface-sidebar);border:var(--border);border-radius:var(--radius-nested);padding:10px}
