@@ -50,6 +50,9 @@
       setDisplay: function (nextDisplay) {
         if (ui.setDisplay) ui.setDisplay(nextDisplay || {});
       },
+      openAjustes: function () {
+        if (typeof ui.openAjustes === 'function') ui.openAjustes();
+      },
       destroy: function () {
         ui.destroy();
       },

@@ -209,15 +209,6 @@
     const inpHoras = el('input', { id: 'ct-sim-horas-dia', class: 'ct-tco-control ct-campo-decimal', type: 'text', inputmode: 'decimal' });
 
     const btnCalcular = el('button', { id: 'ct-btn-calcular', type: 'submit', class: 'ct-tco-btn ct-tco-btn-primary', text: 'Calcular Costo' });
-    const btnAjustes = el('button', {
-      type: 'button',
-      class: 'ct-tco-btn ct-tco-btn-secondary ct-tco-btn-with-icon',
-      title: 'Ajustes globales de cálculo',
-      'aria-haspopup': 'dialog',
-      'aria-controls': 'ct-modal-ajustes',
-      html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span>Ajustes</span>'
-    });
-    btnAjustes.addEventListener('click', openAjustesModal);
 
     const grid = el('div', { class: 'ct-tco-form-grid' }, [
       field('Variante / Plan', 'ct-sim-variante', selVariante),
@@ -227,7 +218,7 @@
       field('Horas por día', 'ct-sim-horas-dia', inpHoras)
     ]);
 
-    const actions = el('div', { class: 'ct-tco-actions' }, [btnAjustes, btnCalcular]);
+    const actions = el('div', { class: 'ct-tco-actions' }, [btnCalcular]);
     form.append(grid, actions);
 
     function field(labelText, forId, control) {
@@ -1123,7 +1114,7 @@
       container.classList.remove('ct-tco');
     }
 
-    return { init, destroy, recomputePayback, doCalcular, populateCascades, setDisplay };
+    return { init, destroy, recomputePayback, doCalcular, populateCascades, setDisplay, openAjustes: openAjustesModal };
   }
 
   global.CTTCO = global.CTTCO || {};

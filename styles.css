@@ -201,6 +201,8 @@
     }
     .card-edit:hover{background:var(--on-brand-surface-hover);border-color:var(--on-brand-border-strong)}
     .card-edit:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px}
+    .card-edit:disabled{opacity:.45;cursor:default}
+    .card-edit:disabled:hover{background:var(--on-brand-surface);border-color:var(--on-brand-border)}
     .card-edit svg{width:20px;height:20px;display:block}
     .title1{margin:0;font-size:var(--fs-lg);font-weight:700;letter-spacing:-0.01em;color:var(--brand-ink)}
     .title1:focus{outline:none}

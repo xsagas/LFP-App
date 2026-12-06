@@ -660,13 +660,23 @@
         <div class="card-head">
           <div class="card-head-row">
             <h1 class="title1" tabindex="-1">Simular Costos</h1>
-            <a href="#${esc(model.id)}" class="card-edit" aria-label="Volver a ${esc(model.name)}" title="Volver">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <circle cx="12" cy="12" r="10"/>
-                <path d="m12 8-4 4 4 4"/>
-                <path d="M16 12H8"/>
-              </svg>
-            </a>
+            <div class="card-head-actions">
+              <button type="button" class="card-edit" data-role="tco-ajustes" aria-haspopup="dialog" aria-controls="ct-modal-ajustes" aria-label="Ajustes de cálculo" title="Ajustes de cálculo" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+                  <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+                  <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+                  <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+                </svg>
+              </button>
+              <a href="#${esc(model.id)}" class="card-edit" aria-label="Volver a ${esc(model.name)}" title="Volver">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="m12 8-4 4 4 4"/>
+                  <path d="M16 12H8"/>
+                </svg>
+              </a>
+            </div>
           </div>
           <p class="subtitle1" data-role="tco-subtitle">${tcoSubtitle}</p>
         </div>
@@ -699,6 +709,13 @@
             display: { currency, trm: getTrm() },
             onError: (err) => { console.warn('[TCO]', err); }
           });
+          const ajustesBtn = header.querySelector('[data-role="tco-ajustes"]');
+          if (ajustesBtn) {
+            ajustesBtn.disabled = false;
+            ajustesBtn.addEventListener('click', () => {
+              if (tcoInstance && typeof tcoInstance.openAjustes === 'function') tcoInstance.openAjustes();
+            });
+          }
         } catch (e) {
           mountEl.innerHTML = '<div class="noscript">No se pudo cargar el simulador: ' + esc(e && e.message ? e.message : String(e)) + '</div>';
           console.error(e);
