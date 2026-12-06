@@ -1074,16 +1074,7 @@
 
     // Populate & bind
     function papelOpciones(eq) {
-      return papelesEfectivos(eq).map((p, i) => {
-        const nombre = papelNombre(p, i);
-        const cat = p.categoria ? ' · ' + p.categoria : '';
-        const area = (Number(p.ancho) || 0) * (Number(p.longitud) || 0);
-        const costM2 = area > 0 ? (Number(p.costo) || 0) / area : null;
-        const costLabel = costM2 != null
-          ? ' — ' + (currencyCode() === 'COP' ? 'Cop ' : 'Usd ') + FormatoEs.fmtEs(toDisplayAmount(costM2), 2) + '/m²'
-          : '';
-        return { value: i, label: nombre + cat + costLabel };
-      });
+      return papelesEfectivos(eq).map((p, i) => ({ value: i, label: papelNombre(p, i) }));
     }
 
     function populateCascades() {
