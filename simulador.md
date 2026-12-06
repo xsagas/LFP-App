@@ -63,7 +63,7 @@ TCOCalculator.calcularTCO(params)
 | `velocidad_m2h` | Modo seleccionado | — | Energía |
 | `horas_dia` | Input “Horas por día” | `globales.horas_dia_default` = 4 | Energía |
 | `precio_tinta_ml` | `costoMlPonderado(tintas, dto)` | — | Tinta |
-| `pct_desperdicio` | Perfil del equipo o global | `1,0 %` | Desperdicio de tinta |
+| `pct_desperdicio` | Ajuste global o perfil del equipo | `2,0 %` (ajuste) | Desperdicio de tinta |
 | `desperdicio_sustrato_pct` | Papel/sustrato seleccionado | `0` | Desperdicio de sustrato |
 | `valor_rollo`, `ancho_papel`, `longitud_papel` | Papel seleccionado | — | Sustrato |
 | `costo_kwh` | Global | `0,23` | Energía |
@@ -78,6 +78,8 @@ TCOCalculator.calcularTCO(params)
 | `pvp_coverplus` | Perfil del equipo | `0` | Servicio técnico |
 
 > `horas_dia` define la jornada diaria y **sí interviene** en el costo de energía por m².
+>
+> El botón **Ajustes** del simulador permite cambiar y guardar en el navegador los valores globales de salario, arrendamiento, meses de depreciación, costo de energía y desperdicio de tinta. Los valores monetarios se capturan en la moneda activa (Usd, o Cop con la TRM del usuario) y se almacenan en Usd. Al guardar, el ajuste prevalece sobre el valor global del catálogo; el desperdicio de tinta ajustado también prevalece sobre el valor del perfil de cada equipo.
 
 ---
 

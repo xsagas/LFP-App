@@ -108,6 +108,52 @@
     const state = store.state;
     const catalogo = () => store.getCatalogo();
 
+    // ---------------------------------------------------------------------
+    // Ajustes globales por usuario
+    // Se guardan siempre en USD (canónico); al mostrarse en COP se convierten
+    // con la TRM activa. Son valores de cálculo, no datos del catálogo.
+    // ---------------------------------------------------------------------
+    const AJUSTES_KEY = 'pl_tco_ajustes';
+    const AJUSTES_DEFAULTS = {
+      costo_mo_mensual: 964.30,
+      arrendamiento_mensual: 0,
+      meses_depreciacion: 60,
+      costo_kwh: 0.23,
+      pct_desperdicio: 2.0
+    };
+    const AJUSTES_CAMPOS = [
+      { key: 'costo_mo_mensual', label: 'Salario', money: true, unit: 'mes', min: 0 },
+      { key: 'arrendamiento_mensual', label: 'Arrendamiento', money: true, unit: 'mes', min: 0 },
+      { key: 'meses_depreciacion', label: 'Depreciación', unit: 'meses', min: 0.01 },
+      { key: 'costo_kwh', label: 'Costo energía', money: true, unit: 'kWh', min: 0 },
+      { key: 'pct_desperdicio', label: 'Desperdicio tinta', unit: '%', min: 0, max: 99.99 }
+    ];
+
+    function loadAjustes() {
+      const out = {};
+      try {
+        const raw = localStorage.getItem(AJUSTES_KEY);
+        if (!raw) return out;
+        const parsed = JSON.parse(raw);
+        AJUSTES_CAMPOS.forEach((c) => {
+          const v = Number(parsed && parsed[c.key]);
+          if (Number.isFinite(v) && v >= 0) out[c.key] = v;
+        });
+      } catch (e) { /* localStorage no disponible o JSON inválido */ }
+      return out;
+    }
+
+    let ajustes = loadAjustes();
+
+    function persistAjustes() {
+      try { localStorage.setItem(AJUSTES_KEY, JSON.stringify(ajustes)); } catch (e) {}
+    }
+
+    // Globales del catálogo con los ajustes del usuario por encima.
+    function globalesEfectivos() {
+      return Object.assign({}, catalogo().globales || {}, ajustes);
+    }
+
     container.classList.add('ct-tco');
     container.innerHTML = '';
 
@@ -163,6 +209,15 @@
     const inpHoras = el('input', { id: 'ct-sim-horas-dia', class: 'ct-tco-control ct-campo-decimal', type: 'text', inputmode: 'decimal' });
 
     const btnCalcular = el('button', { id: 'ct-btn-calcular', type: 'submit', class: 'ct-tco-btn ct-tco-btn-primary', text: 'Calcular Costo' });
+    const btnAjustes = el('button', {
+      type: 'button',
+      class: 'ct-tco-btn ct-tco-btn-secondary ct-tco-btn-with-icon',
+      title: 'Ajustes globales de cálculo',
+      'aria-haspopup': 'dialog',
+      'aria-controls': 'ct-modal-ajustes',
+      html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span>Ajustes</span>'
+    });
+    btnAjustes.addEventListener('click', openAjustesModal);
 
     const grid = el('div', { class: 'ct-tco-form-grid' }, [
       field('Variante / Plan', 'ct-sim-variante', selVariante),
@@ -172,7 +227,7 @@
       field('Horas por día', 'ct-sim-horas-dia', inpHoras)
     ]);
 
-    const actions = el('div', { class: 'ct-tco-actions' }, [btnCalcular]);
+    const actions = el('div', { class: 'ct-tco-actions' }, [btnAjustes, btnCalcular]);
     form.append(grid, actions);
 
     function field(labelText, forId, control) {
@@ -268,29 +323,31 @@
       btnCancel.addEventListener('click', cancelUsoModal);
       backdrop.addEventListener('click', closeUsoModal);
       btnSave.addEventListener('click', saveUsoModal);
-      overlay.addEventListener('keydown', onModalKeydown);
+      overlay.addEventListener('keydown', trapModalKeydown(dialog, closeUsoModal));
 
       return { overlay, dialog, rows, total, help, btnSave };
     }
 
-    function onModalKeydown(e) {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        closeUsoModal();
-        return;
-      }
-      if (e.key !== 'Tab') return;
-      const focusables = modal.dialog.querySelectorAll('button, input, select, textarea, [href], [tabindex]:not([tabindex="-1"])');
-      if (!focusables.length) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
+    function trapModalKeydown(dialog, closeFn) {
+      return function (e) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeFn();
+          return;
+        }
+        if (e.key !== 'Tab') return;
+        const focusables = dialog.querySelectorAll('button, input, select, textarea, [href], [tabindex]:not([tabindex="-1"])');
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      };
     }
 
     function fmtInputValue(v) {
@@ -298,6 +355,175 @@
       const n = Number(v);
       if (!Number.isFinite(n)) return '';
       return String(n).replace('.', ',');
+    }
+
+    // ---------------------------------------------------------------------
+    // Ajustes globales (modal)
+    // ---------------------------------------------------------------------
+    const ajustesModal = buildAjustesModal();
+
+    function buildAjustesModal() {
+      const titleId = 'ct-modal-ajustes-title';
+      const helpId = 'ct-modal-ajustes-help';
+      const grid = el('div', { class: 'ct-tco-ajustes-grid', id: 'ct-modal-ajustes-fields' });
+      const help = el('p', { class: 'ct-tco-muted ct-tco-modal-help', id: helpId });
+      const inputs = {};
+
+      AJUSTES_CAMPOS.forEach((campo) => {
+        const inputId = 'ct-ajuste-' + campo.key;
+        const label = el('label', { class: 'ct-tco-label', for: inputId });
+        const input = el('input', {
+          id: inputId,
+          type: 'text',
+          inputmode: 'decimal',
+          class: 'ct-tco-control ct-campo-decimal',
+          'data-ajuste': campo.key
+        });
+        input.addEventListener('input', () => {
+          input.classList.remove('ct-tco-input-error');
+        });
+        inputs[campo.key] = { input, label, campo };
+        grid.appendChild(el('div', { class: 'ct-tco-field' }, [label, input]));
+      });
+
+      const btnClose = el('button', { type: 'button', class: 'ct-tco-modal-close', 'aria-label': 'Cerrar', title: 'Cerrar', text: '×' });
+      const btnReset = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-secondary', text: 'Restablecer' });
+      const btnCancel = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-secondary', text: 'Cancelar' });
+      const btnSave = el('button', { type: 'button', class: 'ct-tco-btn ct-tco-btn-primary', text: 'Guardar' });
+
+      const dialog = el('div', {
+        class: 'ct-tco-modal-dialog',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': titleId,
+        'aria-describedby': helpId,
+        tabindex: '-1'
+      }, [
+        el('div', { class: 'ct-tco-modal-head' }, [
+          el('h3', { class: 'ct-tco-modal-title', id: titleId, text: 'Ajustes de cálculo' }),
+          btnClose
+        ]),
+        help,
+        grid,
+        el('div', { class: 'ct-tco-modal-actions' }, [btnReset, btnCancel, btnSave])
+      ]);
+
+      const backdrop = el('div', { class: 'ct-tco-modal-backdrop' });
+      const overlay = el('div', { class: 'ct-tco-modal', id: 'ct-modal-ajustes', hidden: true }, [backdrop, dialog]);
+      document.body.appendChild(overlay);
+
+      btnClose.addEventListener('click', closeAjustesModal);
+      btnCancel.addEventListener('click', closeAjustesModal);
+      backdrop.addEventListener('click', closeAjustesModal);
+      btnSave.addEventListener('click', saveAjustesModal);
+      btnReset.addEventListener('click', () => fillAjustesInputs(true));
+      overlay.addEventListener('keydown', trapModalKeydown(dialog, closeAjustesModal));
+
+      return { overlay, dialog, inputs, help };
+    }
+
+    function fmtAjusteNum(n) {
+      const v = Number(n);
+      if (!Number.isFinite(v)) return '0';
+      return v.toFixed(2)
+        .replace(/\.00$/, '')
+        .replace(/(\.\d)0$/, '$1')
+        .replace('.', ',');
+    }
+
+    function ajusteLabel(campo, display) {
+      const cur = display.currency === 'COP' ? 'Cop' : 'Usd';
+      if (campo.key === 'costo_mo_mensual' || campo.key === 'arrendamiento_mensual') {
+        return campo.label + ' (' + cur + '/mes)';
+      }
+      if (campo.key === 'costo_kwh') return campo.label + ' (' + cur + '/kWh)';
+      return campo.label + ' (' + campo.unit + ')';
+    }
+
+    function ajusteValor(campo, usarDefaults) {
+      if (!usarDefaults && ajustes[campo.key] != null) return num(ajustes[campo.key]);
+      if (AJUSTES_DEFAULTS[campo.key] != null) return num(AJUSTES_DEFAULTS[campo.key]);
+      return num((catalogo().globales || {})[campo.key]);
+    }
+
+    function fillAjustesInputs(usarDefaults) {
+      const display = getDisplay();
+      AJUSTES_CAMPOS.forEach((campo) => {
+        const ref = ajustesModal.inputs[campo.key];
+        if (!ref) return;
+        const valorUsd = ajusteValor(campo, usarDefaults);
+        const visible = campo.money ? toDisplayAmount(valorUsd) : valorUsd;
+        ref.input.value = fmtAjusteNum(visible);
+        ref.input.classList.remove('ct-tco-input-error');
+        ref.label.textContent = ajusteLabel(campo, display);
+      });
+      ajustesModal.help.textContent = 'Valores globales usados en el cálculo. Se guardan solo en este navegador y se aplican a todos los equipos.'
+        + (display.currency === 'COP'
+          ? ' Conversión con la TRM activa (' + FormatoEs.fmtEs(display.trm, 2) + ' Cop/Usd).'
+          : '');
+    }
+
+    function openAjustesModal() {
+      lastFocused = document.activeElement;
+      fillAjustesInputs(false);
+      lockBackground();
+      ajustesModal.overlay.hidden = false;
+      ajustesModal.overlay.scrollTop = 0;
+      const firstInput = ajustesModal.dialog.querySelector('input');
+      const target = firstInput || ajustesModal.dialog;
+      try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+    }
+
+    function closeAjustesModal() {
+      ajustesModal.overlay.hidden = true;
+      unlockBackground(true);
+      if (lastFocused && typeof lastFocused.focus === 'function') {
+        try { lastFocused.focus({ preventScroll: true }); } catch (e) {}
+      }
+      lastFocused = null;
+    }
+
+    function saveAjustesModal() {
+      const display = getDisplay();
+      const next = {};
+      let invalid = null;
+      let invalidMsg = '';
+
+      AJUSTES_CAMPOS.some((campo) => {
+        const ref = ajustesModal.inputs[campo.key];
+        const raw = (ref.input.value || '').trim();
+        if (raw === '' || !FormatoEs.esDecimalValido(raw)) {
+          invalid = ref.input;
+          invalidMsg = 'Completa todos los ajustes con números válidos (coma decimal).';
+          return true;
+        }
+        let v = FormatoEs.parseDecimalEs(raw);
+        if (campo.money && display.currency === 'COP' && display.trm) v = v / display.trm;
+        if (!(v >= 0) || (campo.min != null && v < campo.min) || (campo.max != null && v > campo.max)) {
+          invalid = ref.input;
+          invalidMsg = campo.key === 'meses_depreciacion'
+            ? 'La depreciación debe ser mayor a 0 meses.'
+            : (campo.max != null
+              ? 'El valor debe estar entre ' + campo.min + ' y ' + campo.max + '.'
+              : 'El valor no puede ser negativo.');
+          return true;
+        }
+        next[campo.key] = v;
+        return false;
+      });
+
+      if (invalid) {
+        invalid.classList.add('ct-tco-input-error');
+        invalid.focus();
+        ajustesModal.help.textContent = invalidMsg;
+        return;
+      }
+
+      ajustes = next;
+      persistAjustes();
+      closeAjustesModal();
+      // Refresca el resultado visible con los nuevos valores globales.
+      if (state.resultados) doCalcular();
     }
 
     function buildUsoRows(eq) {
@@ -570,7 +796,7 @@
       const variante = (eq.variantes || [])[Number(selVariante.value) || 0] || (eq.variantes || [])[0] || {};
       const modo = (eq.modos || [])[Number(selModo.value) || 0] || (eq.modos || [])[0] || {};
       const papel = (eq.papeles || [])[Number(selPapel.value) || 0] || null;
-      const g = catalogo().globales || {};
+      const g = globalesEfectivos();
 
       const metrosMes = readDecimal(inpMetros, 'Metros/mes debe ser mayor a 0');
       const horasDia = inpHoras.value.trim() === '' ? num(g.horas_dia_default, 4) : readDecimal(inpHoras, 'Horas/día inválidas');
@@ -596,7 +822,9 @@
 
       const params = {
         metros_mes: metrosMes,
-        pct_desperdicio: eq.pct_desperdicio != null ? num(eq.pct_desperdicio) : num(g.pct_desperdicio),
+        pct_desperdicio: ajustes.pct_desperdicio != null
+          ? num(ajustes.pct_desperdicio)
+          : (eq.pct_desperdicio != null ? num(eq.pct_desperdicio) : num(g.pct_desperdicio, 2)),
         desperdicio_sustrato_pct: papel ? num(papel.desperdicio_pct) : 0,
         volumen_tinta: volumenTinta,
         consumo_ml_m2: getConsumoEfectivo(eq),
@@ -885,6 +1113,10 @@
       if (modal && modal.overlay && modal.overlay.parentNode) {
         modal.overlay.hidden = true;
         modal.overlay.parentNode.removeChild(modal.overlay);
+      }
+      if (ajustesModal && ajustesModal.overlay && ajustesModal.overlay.parentNode) {
+        ajustesModal.overlay.hidden = true;
+        ajustesModal.overlay.parentNode.removeChild(ajustesModal.overlay);
       }
       unlockBackground(false);
       container.innerHTML = '';
