@@ -19,11 +19,11 @@
 						{id:2,orden:2,nombre:'12 Pasadas',velocidad_m2h:8.5,consumo_ml_m2:6.5}
 						], 
 						power_print: 0.2, power_stby: 0.03, 
-						pct_desperdicio: 1.0, num_cabezales: 1,
+						pct_desperdicio: 10.0, num_cabezales: 1,
 						pvp_cabezal: 800, vida_util_meses: 60,
 						pvp_coverplus: 0,
 						papeles: [{ id: 1, nombre: 'DS Transfer 90gr', categoria: 'Textil', costo: 25, ancho: 0.6, longitud: 30, desperdicio_pct: 3 }],
-						consumibles: []},
+						consumibles: [{id: 'mbox', label: 'Maintenance Box', price_usd: 48.00, vida_util:90}]},
 	
     'surecolor-f6470': {tipo: 'RollToRoll', 
 						modos: [
@@ -32,7 +32,7 @@
 						{id:3,orden:3,nombre:'3 Pasadas',velocidad_m2h:26.5,consumo_ml_m2:7}
 						], 
 						power_print: 0.08, power_stby: 0.02, 
-						pct_desperdicio: 1.0, num_cabezales: 1,
+						pct_desperdicio: 10.0, num_cabezales: 1,
 						pvp_cabezal: 980, vida_util_meses: 60,
 						pvp_coverplus: 0,
 						papeles: [{ id: 1, nombre: 'DS Transfer 100gr', categoria: 'Textil', costo: 46, ancho: 1.1, longitud: 100, desperdicio_pct: 3 }],
@@ -44,7 +44,7 @@
 						{id:3,orden:3,nombre:'4.7 Pasadas',velocidad_m2h:16.6,consumo_ml_m2:7}
 						], 
 						power_print: 0.08, power_stby: 0.02, 
-						pct_desperdicio: 1.0, num_cabezales: 1,
+						pct_desperdicio: 10.0, num_cabezales: 1,
 						pvp_cabezal: 980, vida_util_meses: 60,
 						pvp_coverplus: 0,
 						papeles: [{ id: 1, nombre: 'DS Transfer 100gr', categoria: 'Textil', costo: 46, ancho: 1.1, longitud: 100, desperdicio_pct: 3 }],
@@ -56,7 +56,7 @@
 						{id:3,orden:3,nombre:'4.4 Pasadas',velocidad_m2h:39.6,consumo_ml_m2:7}
 						], 
 						power_print: 1.03, power_stby: 0.35, 
-						pct_desperdicio: 1.0, num_cabezales: 1,
+						pct_desperdicio: 10.0, num_cabezales: 1,
 						pvp_cabezal: 4000, vida_util_meses: 60,
 						pvp_coverplus: 0,
 						papeles: [{ id: 1, nombre: 'DS Transfer 60gr', categoria: 'Textil', costo: 105, ancho: 1.6, longitud: 300, desperdicio_pct: 3 }],
@@ -68,11 +68,25 @@
 						{id:3,orden:3,nombre:'4.4 Pasadas',velocidad_m2h:39.6,consumo_ml_m2:7}
 						], 
 						power_print: 1.03, power_stby: 0.35, 
-						pct_desperdicio: 1.0, num_cabezales: 1,
+						pct_desperdicio: 10.0, num_cabezales: 1,
 						pvp_cabezal: 4000, vida_util_meses: 60,
 						pvp_coverplus: 0,
 						papeles: [{ id: 1, nombre: 'DS Transfer 60gr', categoria: 'Textil', costo: 105, ancho: 1.6, longitud: 300, desperdicio_pct: 3 }],
 						consumibles: []},
+	'surecolor-s7170': {tipo: 'RollToRoll', 
+						modos: [
+						{id:1,orden:1,nombre:'4 Pasadas',velocidad_m2h:18.5,consumo_ml_m2:8.86},
+						{id:2,orden:2,nombre:'6 Pasadas',velocidad_m2h:13.0,consumo_ml_m2:10.78},
+						{id:3,orden:3,nombre:'8 Pasadas',velocidad_m2h:9.7,consumo_ml_m2:10.87}
+						], 
+						power_print: 1.03, power_stby: 0.35, 
+						pct_desperdicio: 10.0, num_cabezales: 1,
+						pvp_cabezal: 1800, vida_util_meses: 60,
+						pvp_coverplus: 0,
+						papeles: [{ id: 1, nombre: 'SG Vinilo Adhesivo', categoria: 'Signage', costo: 166, ancho: 1.52, longitud: 50, desperdicio_pct: 3 },
+								  { id: 2, nombre: 'SG Lona Banner', categoria: 'Signage', costo: 110, ancho: 1.52, longitud: 50, desperdicio_pct: 3 }
+						],
+						consumibles: []},					
     'surecolor-f1070': { tipo: 'DTG', unidad:'Und', unidad_velocidad:'Und/h', unidad_consumo:'ml/Und', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:25,consumo_ml_m2:4},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:15,consumo_ml_m2:6}], power_print:0.29, power_stby:0.02 },
     'surecolor-f2270': { tipo: 'DTG', unidad:'Und', unidad_velocidad:'Und/h', unidad_consumo:'ml/Und', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:30,consumo_ml_m2:5},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:18,consumo_ml_m2:7}], power_print:0.6, power_stby:0.03 },
     'surecolor-f3070': { tipo: 'DTG', unidad:'Und', unidad_velocidad:'Und/h', unidad_consumo:'ml/Und', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:60,consumo_ml_m2:5},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:35,consumo_ml_m2:7}], power_print:1.2, power_stby:0.05 },
