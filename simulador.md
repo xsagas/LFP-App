@@ -378,6 +378,7 @@ $$
 | Costo/ml ponderado | `simulador-tco/js/core/TintaService.js` → `costoMlPonderado()` |
 | Selección del costo/ml y consumo | `simulador-tco/js/ui/SimuladorUI.js` → `collectParams()`, `getConsumoEfectivo()` |
 | Fórmulas CVU/CFU/TCO | `simulador-tco/js/core/TCOCalculator.js` → `calcularTCO()` |
+| Payback, VPN y TIR | `simulador-tco/js/core/PaybackService.js` → `calcularPayback()` |
 | Construcción de `tintas`, `papeles`, `modos` | `simulador-tco/catalogo-pricelist.js` → `buildEquipoFromModel()` |
 | Datos de entrada | `data.js` → `inks[]`, `variants[]`, `base_price_usd` |
 | Formato numérico español | `simulador-tco/js/core/FormatoEs.js` → `fmtEs()`, `parseDecimalEs()` |
@@ -392,6 +393,9 @@ $$
 | `cvu_m2` | Costo variable unitario (USD/m²) |
 | `costo_fijo_unitario` | Costo fijo unitario (USD/m²) |
 | `tco_total_m2` | Costo total unitario (USD/m²) |
+| `vpn` | Valor presente neto del flujo de caja (USD) |
+| `tir_anual_pct` | Tasa interna de retorno anual efectiva (%) |
+| `horizonte_meses` | Horizonte de evaluación (= meses de depreciación) |
 | `detalle.tinta_m2` | Costo de tinta por m² |
 | `detalle.energia_m2` | Costo de energía por m² |
 | `detalle.sustrato_m2` | Costo del sustrato por m² |
@@ -400,3 +404,53 @@ $$
 | `detalle.cabezal_m2` | Costo de uso de cabezal por m² |
 | `detalle.consumibles_m2` | Costo de consumibles por m² |
 | `detalle.otro_factor_m2` | Factor adicional (siempre `0` en la UI) |
+
+---
+
+## 11. Análisis de rentabilidad: Payback, VPN y TIR
+
+El simulador construye un flujo de caja mensual a partir del precio de venta implícito en el margen objetivo:
+
+$$
+\text{precioVentaM2} = \frac{\text{tco\_total\_m2}}{1 - \text{margen}}
+$$
+
+$$
+CF = \text{precioVentaM2} \times Q - \text{cvu\_m2} \times Q - (\text{costosFijos} - \text{depreciación})
+$$
+
+Donde $Q$ es `metros_mes`. La depreciación se excluye porque no es una salida de caja; la inversión inicial se resta aparte.
+
+**Horizonte:** $H = \lceil \text{meses\_depreciacion} \rceil$.
+
+**Tasa mensual efectiva:**
+
+$$
+i = (1 + EA/100)^{1/12} - 1
+$$
+
+**VPN:**
+
+$$
+VPN = -I_0 + CF \times \frac{1-(1+i)^{-H}}{i}
+$$
+
+**TIR:** tasa mensual $i^*$ que hace $VPN=0$, resuelta por bisección. Se anualiza:
+
+$$
+TIR_{EA} = (1+i^*)^{12} - 1
+$$
+
+**Supuestos:**
+
+- Flujo mensual constante.
+- Antes de impuestos.
+- Sin valor residual.
+- Sin capital de trabajo ni escalamiento de precios/costos.
+- El resultado depende del margen objetivo, del volumen, del horizonte y de la tasa de descuento.
+
+**Casos borde:**
+
+- Sin inversión o sin retorno: TIR no calculable (`—`).
+- Tasa de descuento 0 %: se usa el caso límite $VPN = -I_0 + CF \times H$.
+- TIR muy alta: la UI muestra `> 9.999 % EA`.

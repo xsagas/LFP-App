@@ -1017,28 +1017,41 @@
 
     function buildPaybackUI() {
       paybackCard.innerHTML = '';
-      const title = el('h3', { class: 'ct-tco-card-title', text: 'PayBack Descontado' });
+      const title = el('h3', { class: 'ct-tco-card-title', text: 'PayBack, VPN y TIR' });
       const controls = el('div', { class: 'ct-tco-payback-controls' });
       const margenGroup = inputGroup('Margen (%)', 'ct-pb-margen', '30', '1', '0', '95');
       const tasaGroup = inputGroup('Tasa Descuento (%EA)', 'ct-pb-tasa', '6,5', '0,5', '0', '100');
       controls.append(margenGroup.wrap, tasaGroup.wrap);
 
       const mini = el('div', { class: 'ct-tco-payback-kpis' });
-      const pbInv = miniKpi('Inversión (Usd)'); const pbVol = miniKpi('Producción (m²/mes)');
-      const pbMargen = miniKpi('Margen (usd/mes)'); const pbRoi = miniKpi('ROI (meses)');
-      pbInv.labelEl = pbInv.card.querySelector('.ct-tco-mini-label');
+      const pbTir = miniKpi('TIR (%EA)');
+      const pbVpn = miniKpi('VPN (Usd)');
+      const pbMargen = miniKpi('Margen (usd/mes)');
+      const pbPayback = miniKpi('Payback (meses)');
+      pbVpn.labelEl = pbVpn.card.querySelector('.ct-tco-mini-label');
       pbMargen.labelEl = pbMargen.card.querySelector('.ct-tco-mini-label');
-      mini.append(pbInv.card, pbVol.card, pbMargen.card, pbRoi.card);
+      mini.append(pbTir.card, pbVpn.card, pbMargen.card, pbPayback.card);
 
       const chartWrap = el('div', { class: 'ct-tco-chart-wrap' });
+      const chipInv = el('span', { class: 'ct-tco-chart-chip' });
+      const chipVol = el('span', { class: 'ct-tco-chart-chip' });
+      const chips = el('div', { class: 'ct-tco-chart-chips' }, [chipInv, chipVol]);
       const canvas = el('canvas', { id: 'ct-payback-chart', role: 'img', 'aria-label': 'Evolución del PayBack descontado', 'aria-describedby': 'ct-payback-desc' });
-      const chartDesc = el('p', { id: 'ct-payback-desc', class: 'sr-only', 'aria-live': 'polite', text: 'Calcule para ver la evolución del flujo acumulado y el punto de equilibrio.' });
-      chartWrap.append(canvas, chartDesc);
+      const chartDesc = el('p', { id: 'ct-payback-desc', class: 'sr-only', 'aria-live': 'polite', text: 'Calcule para ver la evolución del flujo acumulado, el VPN, la TIR y el punto de equilibrio.' });
+      chartWrap.append(chips, canvas, chartDesc);
 
       paybackCard.append(title, controls, mini, chartWrap);
       paybackCard._margen = margenGroup.input;
       paybackCard._tasa = tasaGroup.input;
-      paybackCard._kpi = { inv: pbInv.value, invLabel: pbInv.labelEl, vol: pbVol.value, margen: pbMargen.value, margenLabel: pbMargen.labelEl, roi: pbRoi.value };
+      paybackCard._kpi = {
+        tir: pbTir.value,
+        vpn: pbVpn.value,
+        vpnLabel: pbVpn.labelEl,
+        margen: pbMargen.value,
+        margenLabel: pbMargen.labelEl,
+        payback: pbPayback.value
+      };
+      paybackCard._chips = { inv: chipInv, vol: chipVol };
       paybackCard._canvas = canvas;
       paybackCard._chartDesc = chartDesc;
       paybackCard._chart = createChartManager(canvas, getDisplay);
@@ -1328,6 +1341,7 @@
         tasa_anual_pct: tasa,
         meses_depreciacion: num(g.meses_depreciacion, 60)
       });
+      pb.unidad_produccion = (state.contexto.eq && state.contexto.eq.tipo === 'DTG') ? 'Und/mes' : 'm²/mes';
       state.payback = pb;
       updatePaybackUI(pb);
       dispatch('tco:payback-calculado', { data: pb });
@@ -1338,23 +1352,45 @@
       paybackCard.classList.remove('d-none');
       const k = paybackCard._kpi;
       const cur = currencyCode();
-      if (k.invLabel) k.invLabel.textContent = 'Inversión (' + (cur === 'COP' ? 'Cop' : 'Usd') + ')';
+      const curLabel = cur === 'COP' ? 'Cop' : 'Usd';
+      if (k.vpnLabel) k.vpnLabel.textContent = 'VPN (' + curLabel + ')';
       if (k.margenLabel) k.margenLabel.textContent = 'Margen (' + cur.toLowerCase() + '/mes)';
-      k.inv.textContent = fmtMoneyNumber(pb.inversion_inicial, 2, 0);
-      k.vol.textContent = FormatoEs.fmtEs(pb.volumen_mensual, 0);
+      k.vpn.textContent = fmtMoneyNumber(pb.vpn, 2, 0);
       k.margen.textContent = fmtMoneyNumber(pb.margen_mensual, 2, 0);
-      let roi = '—';
-      if (pb.payback_descontado != null) roi = String(Math.ceil(pb.payback_descontado));
-      else if (pb.payback_descontado_estado) roi = pb.payback_descontado_estado;
-      k.roi.textContent = roi;
+      let payback = '—';
+      if (pb.payback_descontado != null) payback = String(Math.ceil(pb.payback_descontado));
+      else if (pb.payback_descontado_estado) payback = pb.payback_descontado_estado;
+      k.payback.textContent = payback;
+      let tir = '—';
+      if (pb.tir_anual_pct != null && Number.isFinite(pb.tir_anual_pct)) {
+        tir = pb.tir_anual_pct > 9999
+          ? '> 9.999 % EA'
+          : FormatoEs.fmtEs(pb.tir_anual_pct, 2) + ' % EA';
+      } else if (pb.tir_estado) {
+        tir = pb.tir_estado;
+      }
+      k.tir.textContent = tir;
+      const chips = paybackCard._chips;
+      if (chips) {
+        chips.inv.textContent = 'Inversión: ' + fmtMoney(pb.inversion_inicial, 2, 0);
+        const unit = pb.unidad_produccion || 'm²/mes';
+        chips.vol.textContent = 'Producción: ' + FormatoEs.fmtEs(pb.volumen_mensual, 0) + ' ' + unit;
+      }
       if (paybackCard._chart) paybackCard._chart.render(pb);
       if (paybackCard._chartDesc) {
         const inv = fmtMoney(pb.inversion_inicial, 2, 0);
         const margen = fmtMoney(pb.margen_mensual, 2, 0);
+        const vpn = fmtMoney(pb.vpn, 2, 0);
+        let tirDesc = pb.tir_estado || '—';
+        if (pb.tir_anual_pct != null && Number.isFinite(pb.tir_anual_pct)) {
+          tirDesc = pb.tir_anual_pct > 9999
+            ? '> 9.999 % EA'
+            : FormatoEs.fmtEs(pb.tir_anual_pct, 2) + ' % EA';
+        }
         let eqText = 'sin punto de equilibrio en el horizonte evaluado';
         if (pb.payback_descontado != null) eqText = 'punto de equilibrio descontado estimado en ' + FormatoEs.fmtEs(pb.payback_descontado, 1) + ' meses';
         else if (pb.payback_descontado_estado) eqText = String(pb.payback_descontado_estado).toLowerCase();
-        paybackCard._chartDesc.textContent = 'Inversión inicial ' + inv + '. Margen mensual ' + margen + '. ' + eqText + '.';
+        paybackCard._chartDesc.textContent = 'Inversión inicial ' + inv + '. Margen mensual ' + margen + '. VPN ' + vpn + '. TIR ' + tirDesc + '. ' + eqText + '.';
       }
     }
 

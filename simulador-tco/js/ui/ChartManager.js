@@ -94,6 +94,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          layout: { padding: { top: 56 } },
           animation: reduceMotion ? false : undefined,
           interaction: { mode: 'index', intersect: false },
           plugins: {
