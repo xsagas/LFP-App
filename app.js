@@ -400,7 +400,7 @@
           <div class="price-box full">
             <div class="price-box-head">
               <p class="price-label" style="font-weight:700;color:var(--ink)">Tintas (PVP)</p>
-              ${hasInkSkus ? `<button type="button" class="filter-chip list-btn" data-role="ink-list" aria-haspopup="dialog" aria-controls="ink-list-modal" aria-label="Ver lista de tintas y SKU de ${esc(m.name)}" title="Ver lista de tintas">${listIcon()}Lista</button>` : ''}
+              ${hasInkSkus ? `<button type="button" class="filter-chip list-btn" data-role="ink-list" aria-haspopup="dialog" aria-controls="ink-list-modal" aria-label="Ver lista de tintas y SKU de ${esc(m.name)}" title="Ver lista de tintas">${listIcon()}Lista de Tintas</button>` : ''}
             </div>
             <div data-role="inks"></div>
           </div>
@@ -463,7 +463,7 @@
         }
         elMeta.innerHTML = chips.join('');
 
-        elInks.innerHTML = (discount > 0 ? `<div class="row"><span class="chip">Dto. en tinta: ${discount}%</span></div>` : '') + inkCards(inks);
+        elInks.innerHTML = (discount > 0 ? `<div class="row"><span class="chip chip-gold">Dto. en tinta: ${discount}%</span></div>` : '') + inkCards(inks);
         elNotes.textContent = (v && v.notes != null && String(v.notes).trim() ? v.notes : m.notes) || '—';
 
         const statusPrice = formatAmount(price);
