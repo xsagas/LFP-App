@@ -632,6 +632,16 @@
       return tcoLoadPromise;
     }
 
+    function tcoSubtitleHtml(model, currency, trm) {
+      const main = `${esc(model.name)} · Costo unitario / Payback.`;
+      if (currency === 'COP' && trm) {
+        const trmStr = Number(manualTrm).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\./g, '');
+        return `<p class="subtitle1" data-role="tco-subtitle">${main}</p>` +
+          `<p class="subtitle1" data-role="tco-subtitle">TRM: <strong>${trmStr} Cop/Usd.</strong></p>`;
+      }
+      return `<p class="subtitle1" data-role="tco-subtitle">${main}</p>`;
+    }
+
     function renderTcoView(modelId, opts){
       destroyTco();
       const model = data.find((m) => m.id === modelId);
@@ -656,9 +666,7 @@
       const header = document.createElement('article');
       header.className = 'card';
       const trm = getTrm();
-      const tcoSubtitle = (currency === 'COP' && trm)
-        ? `${esc(model.name)} · Costo unitario / Payback. (TRM: ${Number(manualTrm).toLocaleString('es-CO',{minimumFractionDigits:2, maximumFractionDigits:2}).replace(/\./g, '')} Cop/Usd).`
-        : `${esc(model.name)} · Costo unitario / Payback.`;
+      const tcoSubtitle = tcoSubtitleHtml(model, currency, trm);
       header.innerHTML = `
         <div class="card-head">
           <div class="card-head-row">
@@ -690,7 +698,7 @@
               </a>
             </div>
           </div>
-          <p class="subtitle1" data-role="tco-subtitle">${tcoSubtitle}</p>
+          <div class="tco-subtitle-lines" data-role="tco-subtitle-lines">${tcoSubtitle}</div>
         </div>
         <div class="prices tco-prices">
           <div class="price-box full tco-mount-box">
@@ -1202,13 +1210,10 @@
         if (id && data.some((m) => m.id === id)) {
           if (tcoInstance && typeof tcoInstance.setDisplay === 'function') {
             tcoInstance.setDisplay({ currency, trm: getTrm() });
-            const sub = stage.querySelector('[data-role="tco-subtitle"]');
+            const sub = stage.querySelector('[data-role="tco-subtitle-lines"]');
             const model = data.find((m) => m.id === id);
             if (sub && model) {
-              const trm = getTrm();
-              sub.textContent = (currency === 'COP' && trm)
-                ? `${model.name} · Costo unitario / Payback. (TRM: ${Number(manualTrm).toLocaleString('es-CO',{minimumFractionDigits:2, maximumFractionDigits:2}).replace(/\./g, '')} Cop/Usd).`
-                : `${model.name} · Costo unitario / Payback.`;
+              sub.innerHTML = tcoSubtitleHtml(model, currency, getTrm());
             }
           } else {
             renderTcoView(id, { variantId });
