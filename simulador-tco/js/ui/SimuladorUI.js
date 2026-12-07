@@ -1372,9 +1372,9 @@
       k.tir.textContent = tir;
       const chips = paybackCard._chips;
       if (chips) {
-        chips.inv.textContent = 'Inversión: ' + fmtMoney(pb.inversion_inicial, 2, 0);
+        chips.inv.textContent = 'Inv.: ' + fmtMoney(pb.inversion_inicial, 2, 0);
         const unit = pb.unidad_produccion || 'm²/mes';
-        chips.vol.textContent = 'Producción: ' + FormatoEs.fmtEs(pb.volumen_mensual, 0) + ' ' + unit;
+        chips.vol.textContent = 'Pro.: ' + FormatoEs.fmtEs(pb.volumen_mensual, 0) + ' ' + unit;
       }
       if (paybackCard._chart) paybackCard._chart.render(pb);
       if (paybackCard._chartDesc) {
