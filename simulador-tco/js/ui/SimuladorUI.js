@@ -462,7 +462,7 @@
         tabindex: '-1'
       }, [
         el('div', { class: 'ct-tco-modal-head' }, [
-          el('h3', { class: 'ct-tco-modal-title', id: titleId, text: 'Ajustes de cálculo' }),
+          el('h3', { class: 'ct-tco-modal-title', id: titleId, text: 'Otros Costos · Ajustes' }),
           btnClose
         ]),
         help,
@@ -518,10 +518,7 @@
         ref.input.classList.remove('ct-tco-input-error');
         ref.label.textContent = ajusteLabel(campo, display);
       });
-      ajustesModal.help.textContent = 'Valores globales usados en el cálculo. Se guardan solo en este navegador y se aplican a todos los equipos.'
-        + (display.currency === 'COP'
-          ? ' Conversión con la TRM activa (' + FormatoEs.fmtEs(display.trm, 2) + ' Cop/Usd).'
-          : '');
+      ajustesModal.help.textContent = '';
     }
 
     function openAjustesModal() {
