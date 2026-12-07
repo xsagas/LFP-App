@@ -1380,7 +1380,7 @@
       inkListModelId = m.id;
       inkListReturnFocus = returnFocus || document.activeElement;
       inkListTag = null;
-      if (inkListTitleEl) inkListTitleEl.textContent = 'Tintas y SKU · ' + m.name;
+      if (inkListTitleEl) inkListTitleEl.textContent = 'Lista de tintas · ' + m.name;
       renderInkList();
       inkListModalEl.hidden = false;
       if (appShell) appShell.inert = true;
