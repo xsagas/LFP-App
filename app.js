@@ -1532,9 +1532,12 @@
       const planTitle = String(plan.plan || plan.label || 'Plan').trim() || 'Plan';
       const planLabel = String(plan.label || '').trim();
       const showLabel = planLabel && planLabel !== planTitle;
+      const planTitleText = showLabel ? planTitle + ' ·' : planTitle;
       return `<div class="edit-plan" data-variant-id="${esc(plan.id)}">
-        <p class="edit-plan-name">${esc(planTitle)}</p>
-        ${showLabel ? `<p class="edit-plan-label">${esc(planLabel)}</p>` : ''}
+        <div class="edit-plan-head">
+          <p class="edit-plan-name">${esc(planTitleText)}</p>
+          ${showLabel ? `<span class="edit-plan-label">${esc(planLabel)}</span>` : ''}
+        </div>
         <div class="pricing-table-wrap">
           <table class="pricing-table">
             <thead><tr><th>Canal</th><th>Margen</th><th>PVP</th><th>Editar</th></tr></thead>
@@ -1608,7 +1611,6 @@
       if (variants.length){
         groups.push(`<section class="edit-group">
           <p class="edit-group-title">Planes / cobertura</p>
-          <p class="edit-note">Canal no editable. Edita margen o PVP por variante; el descuento de tinta se aplica al simulador.</p>
           ${variants.map((plan, i) => editPlanHTML(plan, i, basePrice, m)).join('')}
         </section>`);
       } else {
