@@ -20,7 +20,9 @@ const colors = {
   Vlm: { name: 'Vivid Light Magenta', hex: '#FF66B2' },
   Lgy: { name: 'Light Gray', hex: '#D3D3D3' },
   V: { name: 'Violet', hex: '#8F00FF' },
-  Op: { name: 'Optimizer', hex: '#f0f7f7' }
+  Op: { name: 'Optimizer', hex: '#f0f7f7' },
+  Cl: { name: 'Cleaning Liquid', hex: '#f0f7e7' },
+  Ml: { name: 'Cleaning Liquid', hex: '#f0f7e7' }
 };
 
 // Exposición explícita para scripts que corren en otro ámbito (p. ej. app.js).

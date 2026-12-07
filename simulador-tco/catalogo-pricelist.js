@@ -86,7 +86,21 @@
 						papeles: [{ id: 1, nombre: 'SG Vinilo Adhesivo', categoria: 'Signage', costo: 166, ancho: 1.52, longitud: 50, desperdicio_pct: 3 },
 								  { id: 2, nombre: 'SG Lona Banner', categoria: 'Signage', costo: 110, ancho: 1.52, longitud: 50, desperdicio_pct: 3 }
 						],
-						consumibles: []},					
+						consumibles: []},
+	'surecolor-s9170': {tipo: 'RollToRoll', 
+						modos: [
+						{id:1,orden:1,nombre:'4 Pasadas',velocidad_m2h:30.0,consumo_ml_m2:12.50},
+						{id:2,orden:2,nombre:'6 Pasadas',velocidad_m2h:20.0,consumo_ml_m2:12.78},
+						{id:3,orden:3,nombre:'8 Pasadas',velocidad_m2h:15.0,consumo_ml_m2:13.75}
+						], 
+						power_print: 1.19, power_stby: 0.35, 
+						pct_desperdicio: 10.0, num_cabezales: 1,
+						pvp_cabezal: 1800, vida_util_meses: 60,
+						pvp_coverplus: 0,
+						papeles: [{ id: 1, nombre: 'SG Vinilo Adhesivo', categoria: 'Signage', costo: 166, ancho: 1.52, longitud: 50, desperdicio_pct: 3 },
+								  { id: 2, nombre: 'SG Lona Banner', categoria: 'Signage', costo: 110, ancho: 1.52, longitud: 50, desperdicio_pct: 3 }
+						],
+						consumibles: []},						
     'surecolor-f1070': { tipo: 'DTG', unidad:'Und', unidad_velocidad:'Und/h', unidad_consumo:'ml/Und', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:25,consumo_ml_m2:4},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:15,consumo_ml_m2:6}], power_print:0.29, power_stby:0.02 },
     'surecolor-f2270': { tipo: 'DTG', unidad:'Und', unidad_velocidad:'Und/h', unidad_consumo:'ml/Und', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:30,consumo_ml_m2:5},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:18,consumo_ml_m2:7}], power_print:0.6, power_stby:0.03 },
     'surecolor-f3070': { tipo: 'DTG', unidad:'Und', unidad_velocidad:'Und/h', unidad_consumo:'ml/Und', modos: [{id:1,orden:1,nombre:'Producción',velocidad_m2h:60,consumo_ml_m2:5},{id:2,orden:2,nombre:'Calidad',velocidad_m2h:35,consumo_ml_m2:7}], power_print:1.2, power_stby:0.05 },

@@ -2,7 +2,7 @@
  * Estrategia: cache-first para el app shell, con actualización en segundo plano.
  * Los recursos del simulador TCO se cargan bajo demanda y se cachean en runtime.
  */
-const CACHE_NAME = 'pricelist-v59-chips-2-columnas';
+const CACHE_NAME = 'pricelist-v60-s9170';
 const APP_SHELL = [
   './',
   './index.html',

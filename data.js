@@ -173,6 +173,36 @@ window.PRICELIST_MODELS = [
     notes: 'No incluye tintas.'
   },
   {
+    id: 'surecolor-s9170',
+	material: 'SCS9170PE',
+	category: 'Signage',
+    name: 'SureColor S9170',
+	net_price_usd: 0,
+	"markup_%": 20,
+    base_price_usd: 16700,
+    fair_price_usd: 0,
+	tco: 'true',
+	variants: [
+      { id: 'warranty-1y', plan: 'FullClub 10%',  label: '1 año garantía', price_usd: 20875.00, ink_discount_pct: 10, notes: 'No incluye tintas. 1 año de garantía. Descuento en tinta por 1 año.', is_default: true },
+      { id: 'coverplus-3y', plan: 'FullClub 20%',  label: '1 año garantía + 2 años CoverPlus', price_usd: 25000.00, ink_discount_pct: 20, notes: 'No incluye tintas. 1 año de garantía + 2 años CoverPlus. Descuento en tinta por 3 años.' }
+          ],
+    inks: [
+      
+      { id: 't51u-1500ml', name: 'T51U UltraChrome GS3 Eco-Solvent', price_usd: 213.99, capacity_ml: 1500 }
+    ],
+	inks_sku: [
+	 
+	{id: '1500', tag: '1500ml', inks: [{SKU:'T51U120', color:'K'}, {SKU:'T51U220', color:'C'}, {SKU:'T51U320', color:'M'}, {SKU:'T51U420', color:'Y'}, {SKU:'T51U520', color:'Lc'}, {SKU:'T51U620', color:'Lm'}, {SKU:'T51U720', color:'Lk'}, {SKU:'T51U820', color:'Or'}, {SKU:'T51U920', color:'R'}, {SKU:'T51UA20', color:'Wh'}, {SKU:'T51UF20', color:'Gr'}]}
+	],
+	accesories: [
+	{id: 'acc1', label: 'Kit de piezas de mantenimiento', price_usd: 100, SKU: 'C13S210153'},
+	{id: 'acc2', label: 'Ink Cleaner', price_usd: 60, SKU: 'C13T699300'},
+	{id: 'acc3', label: 'Cleaning liquid (800ml)', price_usd: 90, SKU:'T56L000'}
+	
+	],
+    notes: 'Impresora eco-solvente de 64" para señalización con cabezal PrecisionCore reemplazable y tintas UltraChrome GS3.'
+  },
+  {
     id: 'surecolor-T5770',
 	material:'SC55770SR',
 	category: 'Photo/CAD',
