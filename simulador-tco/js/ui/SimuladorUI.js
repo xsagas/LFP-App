@@ -610,7 +610,7 @@
         tabindex: '-1'
       }, [
         el('div', { class: 'ct-tco-modal-head' }, [
-          el('h3', { class: 'ct-tco-modal-title', id: titleId, text: 'Papeles del equipo' }),
+          el('h3', { class: 'ct-tco-modal-title', id: titleId, text: 'Sustratos · Ajustes' }),
           btnClose
         ]),
         help,
@@ -754,11 +754,7 @@
       if (!eq) return;
       lastFocused = document.activeElement;
       buildPapelesRows(eq, false);
-      const display = getDisplay();
-      papelesModal.help.textContent = 'Edita los papeles/sustratos de ' + (eq.modelo || 'este equipo') + '. Se guardan solo en este navegador.'
-        + (display.currency === 'COP'
-          ? ' Los costos se convierten con la TRM activa (' + FormatoEs.fmtEs(display.trm, 2) + ' Cop/Usd).'
-          : '');
+      papelesModal.help.textContent = '';
       lockBackground();
       papelesModal.overlay.hidden = false;
       papelesModal.overlay.scrollTop = 0;
