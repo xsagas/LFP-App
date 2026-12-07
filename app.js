@@ -666,9 +666,11 @@
             <div class="card-head-actions">
               <button type="button" class="card-edit" data-role="tco-papeles" aria-haspopup="dialog" aria-controls="ct-modal-papeles" aria-label="Ajustes de papeles" title="Ajustes de papeles" disabled>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <circle cx="8" cy="12" r="5"/>
-                  <circle cx="8" cy="12" r="1.6"/>
-                  <path d="M13 9.5h7a2 2 0 0 1 2 2v1a2 2 0 0 1-2 2h-7"/>
+                  <path d="M6 10m-3 0a3 7 0 1 0 6 0a3 7 0 1 0 -6 0"/>
+                  <path d="M21 10c0 -3.866 -1.343 -7 -3 -7"/>
+                  <path d="M6 3h12"/>
+                  <path d="M21 10v10l-3 -1l-3 2l-3 -3l-3 2v-10"/>
+                  <path d="M6 10h.01"/>
                 </svg>
               </button>
               <button type="button" class="card-edit" data-role="tco-ajustes" aria-haspopup="dialog" aria-controls="ct-modal-ajustes" aria-label="Ajustes de cálculo" title="Ajustes de cálculo" disabled>
