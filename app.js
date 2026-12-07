@@ -657,8 +657,8 @@
       header.className = 'card';
       const trm = getTrm();
       const tcoSubtitle = (currency === 'COP' && trm)
-        ? `${esc(model.name)} · Valores mostrados en Cop (TRM: ${Number(manualTrm).toLocaleString('es-CO',{minimumFractionDigits:2, maximumFractionDigits:2}).replace(/\./g, '')} Cop/Usd). Cálculos base en Usd.`
-        : `${esc(model.name)} · Costo unitario / ROI.`;
+        ? `${esc(model.name)} · Costo unitario / Payback. (TRM: ${Number(manualTrm).toLocaleString('es-CO',{minimumFractionDigits:2, maximumFractionDigits:2}).replace(/\./g, '')} Cop/Usd).`
+        : `${esc(model.name)} · Costo unitario / Payback.`;
       header.innerHTML = `
         <div class="card-head">
           <div class="card-head-row">
@@ -1207,8 +1207,8 @@
             if (sub && model) {
               const trm = getTrm();
               sub.textContent = (currency === 'COP' && trm)
-                ? `${model.name} · Valores mostrados en Cop (TRM: ${Number(manualTrm).toLocaleString('es-CO',{minimumFractionDigits:2, maximumFractionDigits:2}).replace(/\./g, '')} Cop/Usd). Cálculos base en Usd.`
-                : `${model.name} · Costo unitario / ROI.`;
+                ? `${model.name} · Costo unitario / Payback. (TRM: ${Number(manualTrm).toLocaleString('es-CO',{minimumFractionDigits:2, maximumFractionDigits:2}).replace(/\./g, '')} Cop/Usd).`
+                : `${model.name} · Costo unitario / Payback.`;
             }
           } else {
             renderTcoView(id, { variantId });
