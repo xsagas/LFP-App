@@ -136,7 +136,7 @@
     .picker-version[hidden]{display:none}
     .picker-close{display:none}
     
-    .super{margin:0;color:var(--brand);letter-spacing:.05em;font-size:12px;font-weight:700}
+    .super{margin:0;color:var(--brand);letter-spacing:.05em;font-size:18px;font-weight:700}
 
     .search{display:none;position:relative;margin-top:12px}
     .search-input{
