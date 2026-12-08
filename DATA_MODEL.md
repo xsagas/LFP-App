@@ -61,7 +61,7 @@ La app normaliza datos legacy (`printer_price`, `plans`, `ink_discount`, `price`
 
 - **IDs estables**: no cambiar `id`, `variant.id`, `ink.id` después de publicar; los overrides locales (`pl_overrides_v2`) dependen de ellos.
 - **Precio efectivo de variante (PVP)**: `price_usd ?? base_price_usd`.
-- **Canal / margen / PVP**: `canal = net_price_usd` (modelo, no editable en UI). `margen % = ((PVP - canal) / canal) * 100` cuando `canal > 0`. El modal de edición permite ajustar margen o PVP y recalcula el otro; se persiste el PVP resultante como `base_price_usd`/`variant.price_usd` en overrides.
+- **Canal / margen / PVP**: `canal = net_price_usd` (modelo, no editable en UI). `margen % = ((PVP - canal) / canal) * 100` cuando `canal > 0`. El modal de edición permite ajustar margen o PVP; se persiste el **margen** en overrides (`variant.margin_pct`), no un PVP absoluto.
 - **Simulador TCO**: `tco: true` (o `'true'`) habilita el botón `Simular Costos` y la ruta `#tco/<modelId>`. Con `false`/ausente, el botón no se muestra, la ruta cae en la ficha del producto y el modelo se excluye del catálogo TCO. Se normaliza a `tco_enabled` (booleano). Un objeto `tco: { ... }` sigue usándose como configuración técnica opcional del perfil TCO.
 - **Descuento efectivo**: `ink_discount_pct` clamp 0..100, default 0.
 - **Sin variantes**: omitir `variants` crea una variante implícita `Base`.
@@ -69,12 +69,23 @@ La app normaliza datos legacy (`printer_price`, `plans`, `ink_discount`, `price`
 - **TCO**: el simulador usa la variante seleccionada (`#tco/<modelId>/<variantId>`), pasando `valor_equipo` y `dto_tinta_pct` al motor de cálculo.
 - **Equipo activo en TCO**: el simulador se monta con un catálogo de un solo equipo (el modelo que se está revisando) y no muestra selector de equipo. Los campos del modal de uso de tinta se derivan de `ink_skus`.
 
+## Actualización de precios y overrides
+
+- **`data.js` es network-first**: el Service Worker intenta la red primero (timeout ~3.5 s) y cae al caché si no hay conexión. Publicar precios nuevos no exige subir `CACHE_NAME`.
+- **Huella de precios**: al abrir la app y al volver a primer plano se compara `pricingSignature()` (`model.js`) del catálogo cargado contra `data.js` publicado. Si cambia, aparece el aviso **“Precios actualizados en el catálogo”** con el botón **Recargar**.
+- **El canal manda**: `net_price_usd` siempre se toma del catálogo y nunca se guarda en overrides.
+- **El PVP se guarda como margen**: `overrides[modelId].variants[variantId].margin_pct`. Al cambiar el canal, el PVP se recalcula con el margen guardado.
+- **Tintas**: el override guarda `source_price_usd`. Si el precio de catálogo cambia, se descarta el override (gana el catálogo). Si no cambia, se conserva el precio local.
+- **Descuento de tinta**: `ink_discount_pct` siempre se conserva.
+- **Limpieza**: modelos, variantes o tintas eliminados del catálogo descartan sus overrides.
+- **Recargar**: si hay un Service Worker nuevo esperando, se activa con `SKIP_WAITING` y se recarga; si no, se limpia `Cache Storage` y se recarga.
+
 ## Agregar modelo nuevo (checklist)
 
 1. Agregar objeto en `data.js`.
 2. Verificar `id` único y IDs estables en variantes/tintas.
 3. Si el modelo tiene `tco: true`, agregar su perfil técnico completo en `TCO_MODEL_DEFAULTS` de `simulador-tco/catalogo-pricelist.js` (tipo, modos, potencias, cabezales, vida útil, papeles, consumibles) o definirlo en `model.tco`. Solo las unidades tienen default global.
-4. Subir versión de `CACHE_NAME` en `sw.js` si se quiere forzar actualización inmediata del app shell.
+4. Subir versión de `CACHE_NAME` en `sw.js` para cambios de **código, estilos o HTML**. Los cambios de precios en `data.js` no lo requieren: se sirven network-first y la app avisa con “Precios actualizados en el catálogo”.
 5. Probar: lista/búsqueda, detalle, selector de variantes, editar precios, simulador TCO, cálculo con descuento, persistencia tras recarga, offline tras actualizar SW.
 
 ## Lista de tintas / SKU (`inks_sku`)

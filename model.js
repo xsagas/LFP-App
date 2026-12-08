@@ -358,10 +358,42 @@
     };
   }
 
+  // Huella estable de precios: cambia solo si cambian canal, PVP, descuentos o
+  // tintas. Nombres, notas y categorías no la afectan.
+  function pricingSignature(models) {
+    const list = Array.isArray(models) ? models : [];
+    const projection = list.map((m) => {
+      const model = m || {};
+      return {
+        id: String(model.id || ''),
+        canal: num(model.net_price_usd, 0),
+        base: num(model.base_price_usd, 0),
+        variants: (Array.isArray(model.variants) ? model.variants : []).map((v) => ({
+          id: String(v && v.id || ''),
+          price: num(v && v.price_usd, 0),
+          dto: num(v && v.ink_discount_pct, 0)
+        })),
+        inks: (Array.isArray(model.inks) ? model.inks : []).map((i) => ({
+          id: String(i && i.id || ''),
+          price: num(i && i.price_usd, 0),
+          ml: num(i && i.capacity_ml, 0)
+        }))
+      };
+    });
+    const text = JSON.stringify(projection);
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return ('00000000' + hash.toString(16)).slice(-8);
+  }
+
   global.PriceListModel = {
     slugify,
     normalizeModel,
     normalizeModels,
+    pricingSignature,
     getDefaultVariant,
     getVariantById,
     getEffectivePrice,

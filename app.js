@@ -108,6 +108,8 @@
     // Copia base inmutable para comparar/restaurar; `data` es la copia de trabajo (con overrides).
     const models = normalized.models.map(cloneModel);
     const data = normalized.models.map(cloneModel);
+    // Huella de precios del catálogo cargado; se compara contra data.js publicado.
+    const loadedCatalogSig = PM.pricingSignature(models);
 
     // ===== OVERRIDES (solo en este dispositivo) =====
     const OVERRIDES_KEY_V2 = 'pl_overrides_v2';
@@ -160,6 +162,82 @@
       return out;
     }
 
+    function roundUsd(value){
+      const n = Number(value);
+      if (!Number.isFinite(n)) return NaN;
+      return Math.round(n * 100) / 100;
+    }
+
+    function marginFromPvp(canalUsd, pvpUsd){
+      const c = Number(canalUsd);
+      const p = Number(pvpUsd);
+      if (!(c > 0) || !Number.isFinite(p) || p <= 0) return NaN;
+      return ((p - c) / c) * 100;
+    }
+
+    function pvpFromMargin(canalUsd, marginPct){
+      const c = Number(canalUsd);
+      const m = Number(marginPct);
+      if (!(c > 0) || !Number.isFinite(m) || m <= -100) return NaN;
+      return roundUsd(c * (1 + m / 100));
+    }
+
+    // Normaliza una entrada de overrides: el PVP del equipo se guarda como
+    // margen sobre el canal para que siga al catálogo cuando éste cambie.
+    function normalizeOverrideEntry(entry, source){
+      if (!entry || typeof entry !== 'object' || !source) return null;
+      const canal = Number(source.net_price_usd) || 0;
+      const clean = {};
+
+      // v2: PVP base absoluto -> margen de la primera variante.
+      const base = Number(entry.base_price_usd != null ? entry.base_price_usd : entry.printer_price);
+      const firstVariant = Array.isArray(source.variants) ? source.variants[0] : null;
+      if (Number.isFinite(base) && base > 0 && firstVariant) {
+        const margin = marginFromPvp(canal, base);
+        if (Number.isFinite(margin)) clean.variants = { [firstVariant.id]: { margin_pct: margin } };
+      }
+
+      if (entry.variants && typeof entry.variants === 'object') {
+        Object.keys(entry.variants).forEach((variantId) => {
+          if (!(source.variants || []).some((v) => v.id === variantId)) return;
+          const ve = entry.variants[variantId] || {};
+          const out = {};
+          const storedCanal = Number(ve.canal_usd) > 0 ? Number(ve.canal_usd) : canal;
+          const price = Number(ve.price_usd);
+          let margin = Number(ve.margin_pct);
+          if (!Number.isFinite(margin) && Number.isFinite(price) && price > 0 && storedCanal > 0) {
+            margin = marginFromPvp(storedCanal, price);
+          }
+          if (Number.isFinite(margin) && margin > -100) out.margin_pct = Math.round(margin * 1e6) / 1e6;
+          else if (Number.isFinite(price) && price > 0) out.price_usd = roundUsd(price);
+          const discount = Number(ve.ink_discount_pct);
+          if (Number.isFinite(discount) && discount >= 0 && discount <= 100) out.ink_discount_pct = discount;
+          if (!Object.keys(out).length) return;
+          clean.variants = clean.variants || {};
+          clean.variants[variantId] = Object.assign({}, clean.variants[variantId], out);
+        });
+      }
+
+      if (entry.inks && typeof entry.inks === 'object') {
+        Object.keys(entry.inks).forEach((inkId) => {
+          const sourceInk = (source.inks || []).find((i) => i.id === inkId);
+          if (!sourceInk) return;
+          const ie = entry.inks[inkId] || {};
+          const price = Number(ie.price_usd != null ? ie.price_usd : ie.price);
+          if (!(Number.isFinite(price) && price > 0)) return;
+          const sourcePrice = Number(sourceInk.price_usd) || 0;
+          const storedSource = Number(ie.source_price_usd);
+          clean.inks = clean.inks || {};
+          clean.inks[inkId] = {
+            price_usd: roundUsd(price),
+            source_price_usd: Number.isFinite(storedSource) ? storedSource : sourcePrice
+          };
+        });
+      }
+
+      return Object.keys(clean).length ? clean : null;
+    }
+
     function loadOverrides(){
       Object.keys(overrides).forEach((k) => delete overrides[k]);
       const rawV2 = readJson(OVERRIDES_KEY_V2);
@@ -172,42 +250,17 @@
         }
       }
       if (!source || typeof source !== 'object') return;
+      let dirty = false;
       Object.keys(source).forEach((modelId) => {
-        const entry = source[modelId];
         const model = models.find((m) => m.id === modelId);
-        if (!entry || typeof entry !== 'object' || !model) return;
-        const clean = {};
-        const base = Number(entry.base_price_usd != null ? entry.base_price_usd : entry.printer_price);
-        if (Number.isFinite(base) && base > 0) clean.base_price_usd = base;
-
-        if (entry.variants && typeof entry.variants === 'object') {
-          const vMap = {};
-          Object.keys(entry.variants).forEach((variantId) => {
-            if (!(model.variants || []).some((v) => v.id === variantId)) return;
-            const ve = entry.variants[variantId] || {};
-            const vClean = {};
-            const p = Number(ve.price_usd);
-            const d = Number(ve.ink_discount_pct);
-            if (Number.isFinite(p) && p > 0) vClean.price_usd = p;
-            if (Number.isFinite(d) && d >= 0 && d <= 100) vClean.ink_discount_pct = d;
-            if (Object.keys(vClean).length) vMap[variantId] = vClean;
-          });
-          if (Object.keys(vMap).length) clean.variants = vMap;
-        }
-
-        if (entry.inks && typeof entry.inks === 'object') {
-          const iMap = {};
-          Object.keys(entry.inks).forEach((inkId) => {
-            if (!(model.inks || []).some((i) => i.id === inkId)) return;
-            const ie = entry.inks[inkId] || {};
-            const p = Number(ie.price_usd != null ? ie.price_usd : ie.price);
-            if (Number.isFinite(p) && p > 0) iMap[inkId] = { price_usd: p };
-          });
-          if (Object.keys(iMap).length) clean.inks = iMap;
-        }
-
-        if (Object.keys(clean).length) overrides[modelId] = clean;
+        if (!model) { dirty = true; return; }
+        const clean = normalizeOverrideEntry(source[modelId], model);
+        if (!clean) { dirty = true; return; }
+        overrides[modelId] = clean;
+        // Reescribe el formato heredado (PVP absoluto) como margen.
+        if (JSON.stringify(clean) !== JSON.stringify(source[modelId])) dirty = true;
       });
+      if (dirty) persistOverrides();
     }
 
     function applyOverrideToModel(m){
@@ -216,13 +269,17 @@
         PM.syncLegacyAliases(m);
         return;
       }
+      const canal = Number(m.net_price_usd) || 0;
       if (Number.isFinite(o.base_price_usd) && o.base_price_usd > 0) m.base_price_usd = o.base_price_usd;
       if (o.variants && Array.isArray(m.variants)) {
         m.variants = m.variants.map((v) => {
           const ov = o.variants[v.id];
           if (!ov) return v;
           const next = { ...v };
-          if (Number.isFinite(ov.price_usd) && ov.price_usd > 0) next.price_usd = ov.price_usd;
+          let price = NaN;
+          if (Number.isFinite(ov.margin_pct) && canal > 0) price = pvpFromMargin(canal, ov.margin_pct);
+          else if (Number.isFinite(ov.price_usd) && ov.price_usd > 0) price = ov.price_usd;
+          if (Number.isFinite(price) && price > 0) next.price_usd = price;
           if (Number.isFinite(ov.ink_discount_pct)) next.ink_discount_pct = Math.min(100, Math.max(0, ov.ink_discount_pct));
           return next;
         });
@@ -235,6 +292,51 @@
         });
       }
       PM.syncLegacyAliases(m);
+    }
+
+    // Descarta overrides que ya no aplican: modelos, variantes o tintas
+    // eliminados, y tintas cuyo precio de catálogo cambió (gana el catálogo).
+    function reconcileOverridesWithCatalog(){
+      let changed = false;
+      Object.keys(overrides).forEach((modelId) => {
+        const source = models.find((m) => m.id === modelId);
+        const entry = overrides[modelId];
+        if (!source || !entry) { delete overrides[modelId]; changed = true; return; }
+
+        if (entry.variants) {
+          Object.keys(entry.variants).forEach((variantId) => {
+            if ((source.variants || []).some((v) => v.id === variantId)) return;
+            delete entry.variants[variantId];
+            changed = true;
+          });
+          if (!Object.keys(entry.variants).length) { delete entry.variants; changed = true; }
+        }
+
+        if (entry.inks) {
+          Object.keys(entry.inks).forEach((inkId) => {
+            const sourceInk = (source.inks || []).find((i) => i.id === inkId);
+            if (!sourceInk) { delete entry.inks[inkId]; changed = true; return; }
+            const override = entry.inks[inkId];
+            const sourcePrice = Number(sourceInk.price_usd) || 0;
+            if (!Number.isFinite(Number(override.source_price_usd))) {
+              override.source_price_usd = sourcePrice;
+              changed = true;
+              return;
+            }
+            if (Math.abs(Number(override.source_price_usd) - sourcePrice) > 0.004) {
+              delete entry.inks[inkId];
+              changed = true;
+            }
+          });
+          if (!Object.keys(entry.inks).length) { delete entry.inks; changed = true; }
+        }
+
+        if (!entry.variants && !entry.inks && !(Number(entry.base_price_usd) > 0)) {
+          delete overrides[modelId];
+          changed = true;
+        }
+      });
+      if (changed) persistOverrides();
     }
 
     function applyOverrides(){ data.forEach(applyOverrideToModel); }
@@ -252,6 +354,7 @@
     }
 
     loadOverrides();
+    reconcileOverridesWithCatalog();
     applyOverrides();
 
     // ===== SUSTRATOS (catálogo global para TCO, solo lectura) =====
@@ -1736,7 +1839,8 @@
         return;
       }
 
-      const next = { base_price_usd: undefined, variants: {}, inks: {} };
+      const canal = getModelCanalUsd(source);
+      const next = { canal_usd: canal, variants: {}, inks: {} };
       const srcBase = Number(source.base_price_usd != null ? source.base_price_usd : source.printer_price) || 0;
 
       values.forEach(({ input, kind, pct, usd }) => {
@@ -1746,12 +1850,15 @@
         const srcInk = inkId ? (source.inks || []).find((i) => i.id === inkId) : null;
 
         if (kind === 'printer'){
-          if (!nearAmount(srcBase, usd)) next.base_price_usd = usd;
           if (srcVariant) {
-            const baseEffective = PM.getEffectivePrice(source, srcVariant);
-            if (!nearAmount(baseEffective, usd)) {
-              next.variants[variantId] = { ...(next.variants[variantId] || {}), price_usd: usd };
+            const srcEffective = PM.getEffectivePrice(source, srcVariant);
+            const margin = marginFromPvp(canal, usd);
+            const srcMargin = marginFromPvp(canal, srcEffective);
+            if (Number.isFinite(margin) && !nearAmount(srcMargin, margin)) {
+              next.variants[variantId] = { ...(next.variants[variantId] || {}), margin_pct: margin };
             }
+          } else if (!nearAmount(srcBase, usd)) {
+            next.base_price_usd = usd;
           }
           return;
         }
@@ -1766,12 +1873,12 @@
 
         if (kind === 'ink' && srcInk){
           const srcPrice = Number(srcInk.price_usd != null ? srcInk.price_usd : srcInk.price) || 0;
-          if (!nearAmount(srcPrice, usd)) next.inks[inkId] = { price_usd: usd };
+          if (!nearAmount(srcPrice, usd)) next.inks[inkId] = { price_usd: usd, source_price_usd: srcPrice };
         }
       });
 
       // Precios por variante desde el estado del submodal de margen/PVP.
-      (source.variants || []).forEach((srcVariant, idx) => {
+      (source.variants || []).forEach((srcVariant) => {
         if (!srcVariant || !srcVariant.id) return;
         const variantId = srcVariant.id;
         const hasState = Object.prototype.hasOwnProperty.call(editVariantState, variantId);
@@ -1785,17 +1892,10 @@
           return;
         }
         const srcEffective = PM.getEffectivePrice(source, srcVariant);
-        const isFirst = idx === 0;
-        if (isFirst) {
-          if (!nearAmount(srcBase, usd)) next.base_price_usd = usd;
-          const srcExplicit = srcVariant.price_usd != null ? Number(srcVariant.price_usd) : null;
-          if (srcExplicit != null) {
-            if (!nearAmount(srcExplicit, usd)) next.variants[variantId] = { ...(next.variants[variantId] || {}), price_usd: usd };
-          } else if (!nearAmount(srcBase, usd)) {
-            next.variants[variantId] = { ...(next.variants[variantId] || {}), price_usd: usd };
-          }
-        } else if (!nearAmount(srcEffective, usd)) {
-          next.variants[variantId] = { ...(next.variants[variantId] || {}), price_usd: usd };
+        const margin = marginFromPvp(canal, usd);
+        const srcMargin = marginFromPvp(canal, srcEffective);
+        if (Number.isFinite(margin) && !nearAmount(srcMargin, margin)) {
+          next.variants[variantId] = { ...(next.variants[variantId] || {}), margin_pct: margin };
         }
       });
       if (editErrorEl && !editErrorEl.hidden) return;
@@ -1803,7 +1903,9 @@
       if (next.base_price_usd === undefined) delete next.base_price_usd;
       if (!Object.keys(next.variants).length) delete next.variants;
       if (!Object.keys(next.inks).length) delete next.inks;
-      if (Object.keys(next).length) overrides[m.id] = next;
+      const hasEquipment = next.base_price_usd !== undefined || !!next.variants;
+      const hasInks = !!next.inks;
+      if (hasEquipment || hasInks) overrides[m.id] = next;
       else delete overrides[m.id];
       persistOverrides();
 
@@ -2046,4 +2148,104 @@
         });
       });
     }
+
+    // ===== ACTUALIZACIÓN DE PRECIOS DEL CATÁLOGO =====
+    // La app compara una huella de precios contra data.js publicado. Si cambia,
+    // ofrece recargar para traer el catálogo nuevo sin esperar a una versión.
+    const CATALOG_SIG_KEY = 'pl_catalog_sig';
+    let lastCatalogCheck = 0;
+    let catalogCheckBusy = false;
+
+    function storeCatalogSig(signature){
+      try { localStorage.setItem(CATALOG_SIG_KEY, signature); } catch(e){}
+    }
+
+    function showPricesToast(){
+      const updateToast = document.getElementById('update-toast');
+      // Si ya hay una versión nueva pendiente, esa recarga trae también los precios.
+      if (updateToast && !updateToast.hidden) return;
+      const toast = document.getElementById('prices-toast');
+      if (!toast || !toast.hidden) return;
+      toast.hidden = false;
+    }
+
+    async function fetchRemoteCatalogSignature(){
+      const res = await fetch('data.js?ts=' + Date.now(), { cache: 'reload' });
+      if (!res || !res.ok) return null;
+      const code = await res.text();
+      const sandbox = {};
+      try {
+        // data.js solo asigna window.PRICELIST_MODELS; se evalúa aislado.
+        new Function('window', 'self', 'globalThis', code)(sandbox, sandbox, sandbox);
+      } catch (e) {
+        return null;
+      }
+      const raw = sandbox.PRICELIST_MODELS;
+      if (!Array.isArray(raw)) return null;
+      const remote = PM.normalizeModels(raw);
+      return PM.pricingSignature(remote.models);
+    }
+
+    async function checkCatalogUpdates(options){
+      if (!navigator.onLine) return;
+      if (catalogCheckBusy) return;
+      const force = !!(options && options.force);
+      const now = Date.now();
+      if (!force && now - lastCatalogCheck < 30000) return;
+      lastCatalogCheck = now;
+      catalogCheckBusy = true;
+      try {
+        const remoteSig = await fetchRemoteCatalogSignature();
+        if (remoteSig && remoteSig !== loadedCatalogSig) showPricesToast();
+      } catch (e) {
+        // Sin conexión o respuesta inválida: se reintenta en la próxima apertura.
+      } finally {
+        catalogCheckBusy = false;
+      }
+    }
+
+    async function reloadCatalog(){
+      try {
+        const registration = await navigator.serviceWorker.getRegistration();
+        if (registration) {
+          try { await registration.update(); } catch (e) {}
+          if (registration.waiting) {
+            registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+            await new Promise((resolve) => {
+              const timer = setTimeout(resolve, 4000);
+              navigator.serviceWorker.addEventListener('controllerchange', () => {
+                clearTimeout(timer);
+                resolve();
+              }, { once: true });
+            });
+            window.location.reload();
+            return;
+          }
+        }
+        // Sin versión pendiente: se limpia el caché para forzar data.js nuevo.
+        if (navigator.onLine && 'caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((key) => caches.delete(key)));
+        }
+      } catch (e) {}
+      window.location.reload();
+    }
+
+    const pricesToastEl = document.getElementById('prices-toast');
+    const pricesReloadEl = document.getElementById('prices-reload');
+    const pricesDismissEl = document.getElementById('prices-dismiss');
+    if (pricesReloadEl) pricesReloadEl.addEventListener('click', () => { reloadCatalog(); });
+    if (pricesDismissEl) pricesDismissEl.addEventListener('click', () => {
+      if (pricesToastEl) pricesToastEl.hidden = true;
+    });
+
+    storeCatalogSig(loadedCatalogSig);
+    window.addEventListener('load', () => {
+      setTimeout(() => checkCatalogUpdates(), 1200);
+    });
+    window.addEventListener('pageshow', () => checkCatalogUpdates());
+    window.addEventListener('online', () => checkCatalogUpdates({ force: true }));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkCatalogUpdates();
+    });
   
