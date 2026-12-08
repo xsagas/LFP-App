@@ -26,6 +26,8 @@
     let selectedCategory = 'all';
     // Instancia activa del simulador de costos (se destruye al cambiar de vista).
     let tcoInstance = null;
+    // Registro del Service Worker (se asigna al registrarlo).
+    let swRegistration = null;
 
     const fmtUsd = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
     const fmtUsdMl = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -2113,19 +2115,9 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        const showUpdateToast = (registration) => {
-          const toast = document.getElementById('update-toast');
-          const applyBtn = document.getElementById('update-apply');
-          const dismissBtn = document.getElementById('update-dismiss');
-          if (!toast || !registration || !registration.waiting) return;
-          toast.hidden = false;
-          if (applyBtn) applyBtn.onclick = () => {
-            registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-          };
-          if (dismissBtn) dismissBtn.onclick = () => { toast.hidden = true; };
-        };
-
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).then((registration) => {
+        navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then((registration) => {
+          swRegistration = registration;
+          refreshAppVersion();
           if (registration.waiting) showUpdateToast(registration);
           registration.addEventListener('updatefound', () => {
             const nw = registration.installing;
@@ -2166,6 +2158,7 @@
       if (updateToast && !updateToast.hidden) return;
       const toast = document.getElementById('prices-toast');
       if (!toast || !toast.hidden) return;
+      hideToasts('prices-toast');
       toast.hidden = false;
     }
 
@@ -2247,5 +2240,202 @@
     window.addEventListener('online', () => checkCatalogUpdates({ force: true }));
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') checkCatalogUpdates();
+    });
+
+    // ===== ACTUALIZAR APP (PWA) =====
+    // Botón junto al engranaje: busca una versión nueva, la aplica o fuerza
+    // una recarga limpia. También se comprueba cada vez que se abre la app.
+    const appUpdateBtn = document.getElementById('app-update-btn');
+    const appVersionEl = document.getElementById('app-version');
+    const appToastEl = document.getElementById('app-toast');
+    const appToastMsgEl = document.getElementById('app-toast-msg');
+    const appToastActionEl = document.getElementById('app-toast-action');
+    const appToastSecondaryEl = document.getElementById('app-toast-secondary');
+
+    let appUpdateBusy = false;
+    let lastSwCheck = 0;
+    let appVersionLabel = '';
+    let dismissedWaitingWorker = null;
+
+    function hideToasts(exceptId){
+      ['update-toast', 'prices-toast', 'app-toast'].forEach((id) => {
+        if (id === exceptId) return;
+        const el = document.getElementById(id);
+        if (el) el.hidden = true;
+      });
+    }
+
+    function setAppUpdateBusy(busy){
+      appUpdateBusy = busy;
+      if (!appUpdateBtn) return;
+      appUpdateBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
+      appUpdateBtn.disabled = busy;
+    }
+
+    function showUpdateToast(registration){
+      const toast = document.getElementById('update-toast');
+      const applyBtn = document.getElementById('update-apply');
+      const dismissBtn = document.getElementById('update-dismiss');
+      if (!toast || !registration || !registration.waiting) return;
+      if (registration.waiting === dismissedWaitingWorker) return;
+      hideToasts('update-toast');
+      toast.hidden = false;
+      if (applyBtn) applyBtn.onclick = () => { applyWaitingUpdate(registration); };
+      if (dismissBtn) dismissBtn.onclick = () => {
+        dismissedWaitingWorker = registration.waiting;
+        toast.hidden = true;
+      };
+    }
+
+    function showAppToast(message, options){
+      if (!appToastEl) return;
+      const opts = options || {};
+      hideToasts('app-toast');
+      if (appToastMsgEl) appToastMsgEl.textContent = message;
+      if (appToastActionEl) {
+        appToastActionEl.textContent = opts.actionLabel || 'Aceptar';
+        appToastActionEl.onclick = typeof opts.action === 'function'
+          ? opts.action
+          : () => { appToastEl.hidden = true; };
+      }
+      if (appToastSecondaryEl) {
+        appToastSecondaryEl.textContent = opts.secondaryLabel || '';
+        appToastSecondaryEl.hidden = !opts.secondaryLabel;
+        appToastSecondaryEl.onclick = typeof opts.secondaryAction === 'function'
+          ? opts.secondaryAction
+          : () => { appToastEl.hidden = true; };
+      }
+      appToastEl.hidden = false;
+    }
+
+    async function getSwVersion(){
+      const controller = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (!controller) return '';
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(''), 1500);
+        const channel = new MessageChannel();
+        channel.port1.onmessage = (event) => {
+          clearTimeout(timer);
+          const data = event.data || {};
+          resolve(data.type === 'VERSION' ? String(data.version || '') : '');
+        };
+        try {
+          controller.postMessage({ type: 'GET_VERSION' }, [channel.port2]);
+        } catch (e) {
+          clearTimeout(timer);
+          resolve('');
+        }
+      });
+    }
+
+    function refreshAppVersion(){
+      getSwVersion().then((version) => {
+        const match = /v(\d+)/.exec(version);
+        appVersionLabel = match ? 'v' + match[1] : '';
+        if (!appVersionEl) return;
+        if (appVersionLabel) {
+          appVersionEl.textContent = 'Versión ' + appVersionLabel;
+          appVersionEl.hidden = false;
+        } else {
+          appVersionEl.hidden = true;
+        }
+      });
+    }
+
+    function applyWaitingUpdate(registration){
+      if (!registration || !registration.waiting) {
+        reloadCatalog();
+        return;
+      }
+      registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      const timer = setTimeout(() => window.location.reload(), 5000);
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        clearTimeout(timer);
+        window.location.reload();
+      }, { once: true });
+    }
+
+    async function checkAppUpdate(manual){
+      if (appUpdateBusy) return;
+      if (manual) setAppUpdateBusy(true);
+      try {
+        const registration = swRegistration || (navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null);
+        if (!registration) {
+          if (manual) {
+            showAppToast('Este navegador no admite actualizaciones automáticas.', {
+              actionLabel: 'Recargar',
+              action: () => reloadCatalog(),
+              secondaryLabel: 'Cerrar',
+              secondaryAction: () => { if (appToastEl) appToastEl.hidden = true; }
+            });
+          }
+          return;
+        }
+        // En modo manual se aplica; en segundo plano solo se avisa.
+        const handleWaiting = () => {
+          if (manual) applyWaitingUpdate(registration);
+          else showUpdateToast(registration);
+        };
+        if (registration.waiting) {
+          handleWaiting();
+          return;
+        }
+        try { await registration.update(); } catch (e) {}
+        if (registration.waiting) {
+          handleWaiting();
+          return;
+        }
+        const installing = registration.installing;
+        if (installing) {
+          await new Promise((resolve) => {
+            const timer = setTimeout(resolve, 5000);
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed' || installing.state === 'redundant') {
+                clearTimeout(timer);
+                resolve();
+              }
+            });
+          });
+          if (registration.waiting) {
+            handleWaiting();
+            return;
+          }
+        }
+        if (manual) {
+          showAppToast('Ya tienes la última versión' + (appVersionLabel ? ' (' + appVersionLabel + ')' : '') + '.', {
+            actionLabel: 'Forzar recarga',
+            action: () => reloadCatalog(),
+            secondaryLabel: 'Cerrar',
+            secondaryAction: () => { if (appToastEl) appToastEl.hidden = true; }
+          });
+        }
+      } finally {
+        if (manual) setAppUpdateBusy(false);
+      }
+    }
+
+    function autoCheckAppUpdate(){
+      const now = Date.now();
+      if (now - lastSwCheck < 30000) return;
+      lastSwCheck = now;
+      checkAppUpdate(false);
+    }
+
+    if (appUpdateBtn) {
+      appUpdateBtn.addEventListener('click', () => { checkAppUpdate(true); });
+    }
+    refreshAppVersion();
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then(() => refreshAppVersion());
+    }
+    window.addEventListener('load', () => {
+      refreshAppVersion();
+      setTimeout(autoCheckAppUpdate, 2500);
+    });
+    window.addEventListener('pageshow', autoCheckAppUpdate);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      refreshAppVersion();
+      autoCheckAppUpdate();
     });
   

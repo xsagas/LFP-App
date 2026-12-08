@@ -126,6 +126,14 @@
     }
     .picker-settings:hover, .picker-close:hover{border-color:var(--brand)}
     .picker-settings:focus-visible, .picker-close:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+    .picker-settings:disabled{cursor:progress;opacity:.7}
+    #app-update-btn[aria-busy="true"] svg{animation:app-update-spin .9s linear infinite}
+    @keyframes app-update-spin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion: reduce){
+      #app-update-btn[aria-busy="true"] svg{animation:none}
+    }
+    .picker-version{margin:8px 0 0;font-size:11px;color:var(--ink-muted)}
+    .picker-version[hidden]{display:none}
     .picker-close{display:none}
     
     .super{margin:0;color:var(--brand);letter-spacing:.05em;font-size:12px;text-transform:uppercase;font-weight:700}
