@@ -2251,6 +2251,7 @@
     const appToastMsgEl = document.getElementById('app-toast-msg');
     const appToastActionEl = document.getElementById('app-toast-action');
     const appToastSecondaryEl = document.getElementById('app-toast-secondary');
+    const appUpdateOverlay = document.getElementById('app-update-overlay');
 
     let appUpdateBusy = false;
     let lastSwCheck = 0;
@@ -2270,6 +2271,10 @@
       if (!appUpdateBtn) return;
       appUpdateBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
       appUpdateBtn.disabled = busy;
+    }
+
+    function setUpdatingOverlay(active){
+      if (appUpdateOverlay) appUpdateOverlay.hidden = !active;
     }
 
     function showUpdateToast(registration){
@@ -2342,7 +2347,11 @@
       });
     }
 
-    function applyWaitingUpdate(registration){
+    async function applyWaitingUpdate(registration){
+      setUpdatingOverlay(true);
+      hideToasts('');
+      // Deja que el overlay se pinte antes de recargar.
+      await new Promise((resolve) => setTimeout(resolve, 250));
       if (!registration || !registration.waiting) {
         reloadCatalog();
         return;
@@ -2402,11 +2411,11 @@
           }
         }
         if (manual) {
-          showAppToast('Ya tienes la última versión' + (appVersionLabel ? ' (' + appVersionLabel + ')' : '') + '.', {
-            actionLabel: 'Forzar recarga',
-            action: () => reloadCatalog(),
-            secondaryLabel: 'Cerrar',
-            secondaryAction: () => { if (appToastEl) appToastEl.hidden = true; }
+          showAppToast('No hay nuevas versiones de la Aplicación.', {
+            actionLabel: 'Cerrar',
+            action: () => { if (appToastEl) appToastEl.hidden = true; },
+            secondaryLabel: 'Forzar recarga',
+            secondaryAction: () => reloadCatalog()
           });
         }
       } finally {
