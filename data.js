@@ -33,13 +33,13 @@ window.PRICELIST_MODELS = [
 	material:'SCF6470PE',
 	category: 'Textile',
     name: 'SureColor F6470',
-	net_price_usd: 4260.00,
+	net_price_usd: 4263.00,
 	"markup_%": 19.00,
     base_price_usd: 5263.00,
     fair_price_usd: 0,
 	tco:'true',
     variants: [
-      { id: 'warranty-1y', plan: 'FullClub 10%', label: '1 año garantía', price_usd: 5263.00, ink_discount_pct: 11, notes: 'No incluye tintas. 1 año de garantía. Descuento en tinta por 1 año.', is_default: true },
+      { id: 'warranty-1y', plan: 'FullClub 10%', label: '1 año garantía', price_usd: 5263.00, ink_discount_pct: 10, notes: 'No incluye tintas. 1 año de garantía. Descuento en tinta por 1 año.', is_default: true },
       { id: 'coverplus-3y', plan: 'FullClub 20%',  label: '1 año garantía + 2 años CoverPlus', price_usd: 6316.00, ink_discount_pct: 20, notes: 'No incluye tintas. 1 año de garantía + 2 años CoverPlus. Descuento en tinta por 3 años.' },
       { id: 'coverplus-5y', plan: 'FullClub 30%',  label: '1 año garantía + 4 años CoverPlus', price_usd: 6579.00, ink_discount_pct: 30, notes: 'No incluye tintas. 1 año de garantía + 4 años CoverPlus. Descuento en tinta por 5 años.' }
     ],
