@@ -19,6 +19,10 @@
     return Math.min(max, Math.max(min, n));
   }
 
+  function round2(n) {
+    return Math.round((Number(n) || 0) * 100) / 100;
+  }
+
   function toBool(value, fallback) {
     if (typeof value === 'boolean') return value;
     if (typeof value === 'number') return value === 1;
@@ -90,6 +94,14 @@
       ink_discount_pct: clamp(num(discountRaw, 0), 0, 100),
       is_default: !!src.is_default || index === 0
     };
+    // Modelos con variantes: `price_usd` es el precio base/canal de la
+    // variante y el PVP se calcula con el margen del catálogo (`markup_%`).
+    if (model && model.has_variants && out.price_usd != null) {
+      const margin = clamp(num(model.markup_pct, 0), 0, 99.99);
+      out.precio_base_usd = round2(out.price_usd);
+      out.margin_pct = margin;
+      out.price_usd = round2(out.precio_base_usd / (1 - margin / 100));
+    }
     if (src.plan != null && String(src.plan).trim()) out.plan = String(src.plan).trim();
     if (src.notes != null && String(src.notes).trim()) out.notes = String(src.notes);
     if (src.availability === 'hidden' || src.availability === 'active') out.availability = src.availability;
@@ -112,9 +124,18 @@
     const inkIds = new Set();
     const inks = Array.isArray(src.inks) ? src.inks.map((ink, i) => normalizeInk(ink, i, inkIds)) : [];
 
+    const markupRaw = src['markup_%'] != null ? src['markup_%'] : src.markup_pct != null ? src.markup_pct : src.markup_percent != null ? src.markup_percent : src.markup;
+    const markupPct = num(markupRaw, NaN);
+    const markupValue = Number.isFinite(markupPct) ? markupPct : 0;
+
     const variantIds = new Set();
     const rawVariants = Array.isArray(src.variants) ? src.variants : (Array.isArray(src.plans) ? src.plans : []);
-    let variants = rawVariants.map((v, i) => normalizeVariant(v, i, { base_price_usd: basePrice }, variantIds));
+    const hasVariants = rawVariants.length > 0;
+    let variants = rawVariants.map((v, i) => normalizeVariant(v, i, {
+      base_price_usd: basePrice,
+      markup_pct: markupValue,
+      has_variants: hasVariants
+    }, variantIds));
     if (!variants.length) {
       variants = [{ id: 'base', label: 'Base', price_usd: null, ink_discount_pct: 0, is_default: true }];
     }
@@ -142,8 +163,6 @@
     const inkSkus = normalizeInkSkuGroups(rawInkSkus, new Set());
 
     const netPrice = num(src.net_price_usd != null ? src.net_price_usd : src.net_price != null ? src.net_price : src.canal, 0);
-    const markupRaw = src['markup_%'] != null ? src['markup_%'] : src.markup_pct != null ? src.markup_pct : src.markup_percent != null ? src.markup_percent : src.markup;
-    const markupPct = num(markupRaw, NaN);
     // `tco` puede ser booleano/'true'/'false' (habilita el simulador) u objeto (config técnica).
     const tcoEnabled = src.tco_enabled != null
       ? toBool(src.tco_enabled, false)
@@ -155,7 +174,7 @@
       material: src.material == null ? '' : String(src.material).trim(),
       category: String(src.category || src.catogory || '').trim(),
       net_price_usd: netPrice > 0 ? netPrice : 0,
-      markup_pct: Number.isFinite(markupPct) ? markupPct : 0,
+      markup_pct: markupValue,
       tco_enabled: tcoEnabled,
       base_price_usd: basePrice > 0 ? basePrice : 0,
       fair_price_usd: fair > 0 ? fair : 0,

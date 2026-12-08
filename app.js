@@ -199,6 +199,11 @@
     function normalizeOverrideEntry(entry, source){
       if (!entry || typeof entry !== 'object' || !source) return null;
       const canal = Number(source.net_price_usd) || 0;
+      const variantBase = (variantId) => {
+        const v = (source.variants || []).find((x) => x.id === variantId);
+        const b = Number(v && v.precio_base_usd);
+        return Number.isFinite(b) && b > 0 ? b : canal;
+      };
       const clean = { formula: 2 };
       const legacyMargins = Number(entry.formula) !== 2;
 
@@ -206,7 +211,7 @@
       const base = Number(entry.base_price_usd != null ? entry.base_price_usd : entry.printer_price);
       const firstVariant = Array.isArray(source.variants) ? source.variants[0] : null;
       if (Number.isFinite(base) && base > 0 && firstVariant) {
-        const margin = marginFromPvp(canal, base);
+        const margin = marginFromPvp(variantBase(firstVariant.id), base);
         if (Number.isFinite(margin)) clean.variants = { [firstVariant.id]: { margin_pct: margin } };
       }
 
@@ -215,12 +220,12 @@
           if (!(source.variants || []).some((v) => v.id === variantId)) return;
           const ve = entry.variants[variantId] || {};
           const out = {};
-          const storedCanal = Number(ve.canal_usd) > 0 ? Number(ve.canal_usd) : canal;
+          const currentBase = variantBase(variantId);
           const price = Number(ve.price_usd);
           let margin = Number(ve.margin_pct);
           if (Number.isFinite(margin) && legacyMargins) margin = markupToMargin(margin);
-          if (!Number.isFinite(margin) && Number.isFinite(price) && price > 0 && storedCanal > 0) {
-            margin = marginFromPvp(storedCanal, price);
+          if (!Number.isFinite(margin) && Number.isFinite(price) && price > 0 && currentBase > 0) {
+            margin = marginFromPvp(currentBase, price);
           }
           if (Number.isFinite(margin) && margin > -100) out.margin_pct = Math.round(margin * 1e6) / 1e6;
           else if (Number.isFinite(price) && price > 0) out.price_usd = roundUsd(price);
@@ -283,16 +288,22 @@
         PM.syncLegacyAliases(m);
         return;
       }
-      const canal = Number(m.net_price_usd) || 0;
       if (Number.isFinite(o.base_price_usd) && o.base_price_usd > 0) m.base_price_usd = o.base_price_usd;
       if (o.variants && Array.isArray(m.variants)) {
         m.variants = m.variants.map((v) => {
           const ov = o.variants[v.id];
           if (!ov) return v;
           const next = { ...v };
+          const variantCanal = getVariantCanalUsd(m, v);
           let price = NaN;
-          if (Number.isFinite(ov.margin_pct) && canal > 0) price = pvpFromMargin(canal, ov.margin_pct);
-          else if (Number.isFinite(ov.price_usd) && ov.price_usd > 0) price = ov.price_usd;
+          if (Number.isFinite(ov.margin_pct) && variantCanal > 0) {
+            price = pvpFromMargin(variantCanal, ov.margin_pct);
+            next.margin_pct = ov.margin_pct;
+          } else if (Number.isFinite(ov.price_usd) && ov.price_usd > 0) {
+            price = ov.price_usd;
+            const derived = marginFromPvp(variantCanal, price);
+            if (Number.isFinite(derived)) next.margin_pct = derived;
+          }
           if (Number.isFinite(price) && price > 0) next.price_usd = price;
           if (Number.isFinite(ov.ink_discount_pct)) next.ink_discount_pct = Math.min(100, Math.max(0, ov.ink_discount_pct));
           return next;
@@ -1600,6 +1611,22 @@
       return Number.isFinite(n) && n > 0 ? n : 0;
     }
 
+    // Modelos con variantes: el canal es el precio base propio de la variante
+    // (`precio_base_usd`, tomado de `variants[].price_usd` en data.js).
+    function getVariantCanalUsd(m, variant){
+      const base = Number(variant && variant.precio_base_usd);
+      if (Number.isFinite(base) && base > 0) return base;
+      return getModelCanalUsd(m);
+    }
+
+    function getVariantMarginPct(m, variant){
+      if (!variant) return 0;
+      const stored = Number(variant.margin_pct);
+      if (Number.isFinite(stored)) return stored;
+      const margin = marginFromPvp(getVariantCanalUsd(m, variant), variant.price_usd);
+      return Number.isFinite(margin) ? margin : 0;
+    }
+
     function calcMarginPct(canalUsd, pvpUsd){
       const margin = marginFromPvp(canalUsd, pvpUsd);
       return Number.isFinite(margin) ? margin : 0;
@@ -1639,8 +1666,8 @@
       const discount = Number(plan.ink_discount_pct != null ? plan.ink_discount_pct : plan.ink_discount) || 0;
       const planPrice = plan.price_usd != null ? plan.price_usd : plan.price;
       const pvp = Number(editVariantState[plan.id] != null ? editVariantState[plan.id] : (planPrice != null ? planPrice : basePrice)) || 0;
-      const canal = getModelCanalUsd(m);
-      const margin = calcMarginPct(canal, pvp);
+      const canal = getVariantCanalUsd(m, plan);
+      const margin = getVariantMarginPct(m, plan);
       const planTitle = String(plan.plan || plan.label || 'Plan').trim() || 'Plan';
       const planLabel = String(plan.label || '').trim();
       const showLabel = planLabel && planLabel !== planTitle;
@@ -1860,9 +1887,10 @@
 
         if (kind === 'printer'){
           if (srcVariant) {
+            const variantCanal = getVariantCanalUsd(source, srcVariant);
             const srcEffective = PM.getEffectivePrice(source, srcVariant);
-            const margin = marginFromPvp(canal, usd);
-            const srcMargin = marginFromPvp(canal, srcEffective);
+            const margin = marginFromPvp(variantCanal, usd);
+            const srcMargin = marginFromPvp(variantCanal, srcEffective);
             if (Number.isFinite(margin) && !nearAmount(srcMargin, margin)) {
               next.variants[variantId] = { ...(next.variants[variantId] || {}), margin_pct: margin };
             }
@@ -1901,8 +1929,9 @@
           return;
         }
         const srcEffective = PM.getEffectivePrice(source, srcVariant);
-        const margin = marginFromPvp(canal, usd);
-        const srcMargin = marginFromPvp(canal, srcEffective);
+        const variantCanal = getVariantCanalUsd(source, srcVariant);
+        const margin = marginFromPvp(variantCanal, usd);
+        const srcMargin = marginFromPvp(variantCanal, srcEffective);
         if (Number.isFinite(margin) && !nearAmount(srcMargin, margin)) {
           next.variants[variantId] = { ...(next.variants[variantId] || {}), margin_pct: margin };
         }
@@ -1947,7 +1976,7 @@
       if (!plan) return;
       const row = editFieldsEl.querySelector('.edit-plan[data-variant-id="' + CSS.escape(variantId) + '"]');
       if (!row) return;
-      const canal = getModelCanalUsd(m);
+      const canal = getVariantCanalUsd(m, plan);
       const pvp = Number(editVariantState[variantId]);
       const margin = calcMarginPct(canal, pvp);
       const canalEl = row.querySelector('[data-role="plan-canal"]');
@@ -1965,9 +1994,9 @@
       if (!plan) return;
       variantPricingVariantId = variantId;
       variantPricingReturnFocus = returnFocus || document.activeElement;
-      const canal = getModelCanalUsd(m);
+      const canal = getVariantCanalUsd(m, plan);
       const pvpUsd = Number(editVariantState[variantId]);
-      const margin = calcMarginPct(canal, pvpUsd);
+      const margin = getVariantMarginPct(m, plan);
       if (variantPricingTitleEl) variantPricingTitleEl.textContent = 'Editar precio · ' + (plan.plan || plan.label || 'Plan');
       const rawCanal = fmtUsdPreview.format(canal);
       if (variantPricingCanalEl) variantPricingCanalEl.value = rawCanal.replace(/\./g, '').replace(/USD|COP/g, (m) => m === 'USD' ? 'Usd' : 'Cop');
@@ -1998,7 +2027,8 @@
     function syncVariantPricingFromMargin(){
       const m = data.find((x) => x.id === editModelId);
       if (!m) return;
-      const canal = getModelCanalUsd(m);
+      const plan = (m.variants || []).find((v) => v && v.id === variantPricingVariantId);
+      const canal = getVariantCanalUsd(m, plan);
       if (!(canal > 0)) return;
       const margin = parseAmount(variantPricingMarginEl ? variantPricingMarginEl.value : '');
       if (!Number.isFinite(margin)) return;
@@ -2011,7 +2041,8 @@
     function syncVariantPricingFromPvp(){
       const m = data.find((x) => x.id === editModelId);
       if (!m) return;
-      const canal = getModelCanalUsd(m);
+      const plan = (m.variants || []).find((v) => v && v.id === variantPricingVariantId);
+      const canal = getVariantCanalUsd(m, plan);
       const pvpUsd = editValueToUsd(variantPricingPvpEl ? variantPricingPvpEl.value : '');
       if (variantPricingPreviewEl) variantPricingPreviewEl.textContent = previewText(pvpUsd);
       if (!(canal > 0) || !Number.isFinite(pvpUsd)) return;
@@ -2021,7 +2052,8 @@
     function applyVariantPricing(){
       const m = data.find((x) => x.id === editModelId);
       if (!m || !variantPricingVariantId) return;
-      const canal = getModelCanalUsd(m);
+      const plan = (m.variants || []).find((v) => v && v.id === variantPricingVariantId);
+      const canal = getVariantCanalUsd(m, plan);
       const pvpUsd = editValueToUsd(variantPricingPvpEl ? variantPricingPvpEl.value : '');
       const margin = parseAmount(variantPricingMarginEl ? variantPricingMarginEl.value : '');
       let msg = '';
