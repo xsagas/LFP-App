@@ -61,7 +61,7 @@ La app normaliza datos legacy (`printer_price`, `plans`, `ink_discount`, `price`
 
 - **IDs estables**: no cambiar `id`, `variant.id`, `ink.id` después de publicar; los overrides locales (`pl_overrides_v2`) dependen de ellos.
 - **Precio efectivo de variante (PVP)**: `price_usd ?? base_price_usd`.
-- **Canal / margen / PVP**: `canal = net_price_usd` (modelo, no editable en UI). `margen % = ((PVP - canal) / canal) * 100` cuando `canal > 0`. El modal de edición permite ajustar margen o PVP; se persiste el **margen** en overrides (`variant.margin_pct`), no un PVP absoluto.
+- **Canal / margen / PVP**: `canal = net_price_usd` (modelo, no editable en UI). `margen % = (PVP - canal) / PVP * 100 = (1 - canal/PVP) * 100` cuando `canal > 0`; por tanto `PVP = canal / (1 - margen)` y el margen debe ser menor que 100 %. El modal de edición permite ajustar margen o PVP; se persiste el **margen** en overrides (`variant.margin_pct`), no un PVP absoluto.
 - **Simulador TCO**: `tco: true` (o `'true'`) habilita el botón `Simular Costos` y la ruta `#tco/<modelId>`. Con `false`/ausente, el botón no se muestra, la ruta cae en la ficha del producto y el modelo se excluye del catálogo TCO. Se normaliza a `tco_enabled` (booleano). Un objeto `tco: { ... }` sigue usándose como configuración técnica opcional del perfil TCO.
 - **Descuento efectivo**: `ink_discount_pct` clamp 0..100, default 0.
 - **Sin variantes**: omitir `variants` crea una variante implícita `Base`.
@@ -74,7 +74,7 @@ La app normaliza datos legacy (`printer_price`, `plans`, `ink_discount`, `price`
 - **`data.js` es network-first**: el Service Worker intenta la red primero (timeout ~3.5 s) y cae al caché si no hay conexión. Publicar precios nuevos no exige subir `CACHE_NAME`.
 - **Huella de precios**: al abrir la app y al volver a primer plano se compara `pricingSignature()` (`model.js`) del catálogo cargado contra `data.js` publicado. Si cambia, aparece el aviso **“Precios actualizados en el catálogo”** con el botón **Recargar**.
 - **El canal manda**: `net_price_usd` siempre se toma del catálogo y nunca se guarda en overrides.
-- **El PVP se guarda como margen**: `overrides[modelId].variants[variantId].margin_pct`. Al cambiar el canal, el PVP se recalcula con el margen guardado.
+- **El PVP se guarda como margen**: `overrides[modelId].variants[variantId].margin_pct`. Al cambiar el canal, el PVP se recalcula con `canal / (1 - margen)`. Los overrides con la fórmula anterior (margen sobre canal) se convierten automáticamente al cargar y se marcan con `formula: 2`.
 - **Tintas**: el override guarda `source_price_usd`. Si el precio de catálogo cambia, se descarta el override (gana el catálogo). Si no cambia, se conserva el precio local.
 - **Descuento de tinta**: `ink_discount_pct` siempre se conserva.
 - **Limpieza**: modelos, variantes o tintas eliminados del catálogo descartan sus overrides.

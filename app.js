@@ -174,14 +174,24 @@
       const c = Number(canalUsd);
       const p = Number(pvpUsd);
       if (!(c > 0) || !Number.isFinite(p) || p <= 0) return NaN;
-      return ((p - c) / c) * 100;
+      // Margen sobre el PVP: (PVP - canal) / PVP.
+      return Math.round((1 - c / p) * 100 * 1e6) / 1e6;
     }
 
     function pvpFromMargin(canalUsd, marginPct){
       const c = Number(canalUsd);
       const m = Number(marginPct);
-      if (!(c > 0) || !Number.isFinite(m) || m <= -100) return NaN;
-      return roundUsd(c * (1 + m / 100));
+      if (!(c > 0) || !Number.isFinite(m) || m >= 100) return NaN;
+      // PVP = canal / (1 - margen).
+      return roundUsd(c / (1 - m / 100));
+    }
+
+    // Convierte un margen "sobre canal" de la fórmula anterior
+    // (PVP = canal * (1 + m)) al margen "sobre PVP".
+    function markupToMargin(markupPct){
+      const m = Number(markupPct);
+      if (!Number.isFinite(m) || m <= -100) return NaN;
+      return Math.round((1 - 1 / (1 + m / 100)) * 100 * 1e6) / 1e6;
     }
 
     // Normaliza una entrada de overrides: el PVP del equipo se guarda como
@@ -189,7 +199,8 @@
     function normalizeOverrideEntry(entry, source){
       if (!entry || typeof entry !== 'object' || !source) return null;
       const canal = Number(source.net_price_usd) || 0;
-      const clean = {};
+      const clean = { formula: 2 };
+      const legacyMargins = Number(entry.formula) !== 2;
 
       // v2: PVP base absoluto -> margen de la primera variante.
       const base = Number(entry.base_price_usd != null ? entry.base_price_usd : entry.printer_price);
@@ -207,6 +218,7 @@
           const storedCanal = Number(ve.canal_usd) > 0 ? Number(ve.canal_usd) : canal;
           const price = Number(ve.price_usd);
           let margin = Number(ve.margin_pct);
+          if (Number.isFinite(margin) && legacyMargins) margin = markupToMargin(margin);
           if (!Number.isFinite(margin) && Number.isFinite(price) && price > 0 && storedCanal > 0) {
             margin = marginFromPvp(storedCanal, price);
           }
@@ -237,7 +249,7 @@
         });
       }
 
-      return Object.keys(clean).length ? clean : null;
+      return (clean.variants || clean.inks) ? clean : null;
     }
 
     function loadOverrides(){
@@ -1589,17 +1601,12 @@
     }
 
     function calcMarginPct(canalUsd, pvpUsd){
-      const c = Number(canalUsd);
-      const p = Number(pvpUsd);
-      if (!(c > 0) || !Number.isFinite(p)) return 0;
-      return ((p - c) / c) * 100;
+      const margin = marginFromPvp(canalUsd, pvpUsd);
+      return Number.isFinite(margin) ? margin : 0;
     }
 
     function calcPvpFromMargin(canalUsd, marginPct){
-      const c = Number(canalUsd);
-      const m = Number(marginPct);
-      if (!(c > 0) || !Number.isFinite(m)) return NaN;
-      return Math.round(c * (1 + m / 100) * 100) / 100;
+      return pvpFromMargin(canalUsd, marginPct);
     }
 
     function fmtMarginPct(v){
@@ -1842,7 +1849,7 @@
       }
 
       const canal = getModelCanalUsd(source);
-      const next = { canal_usd: canal, variants: {}, inks: {} };
+      const next = { formula: 2, canal_usd: canal, variants: {}, inks: {} };
       const srcBase = Number(source.base_price_usd != null ? source.base_price_usd : source.printer_price) || 0;
 
       values.forEach(({ input, kind, pct, usd }) => {
@@ -2020,6 +2027,7 @@
       let msg = '';
       if (!Number.isFinite(pvpUsd) || pvpUsd <= 0 || pvpUsd > 1000000000) msg = 'El PVP debe ser un número mayor que 0.';
       if (!msg && canal > 0 && !Number.isFinite(margin)) msg = 'El margen debe ser un número válido.';
+      if (!msg && canal > 0 && margin >= 100) msg = 'El margen debe ser menor que 100 %.';
       if (msg){
         if (variantPricingErrorEl){ variantPricingErrorEl.textContent = msg; variantPricingErrorEl.hidden = false; }
         return;
